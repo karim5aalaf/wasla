@@ -8,6 +8,7 @@ import { OrderStatusBadge } from "@/components/status-badge";
 import { money } from "@/lib/format";
 import { formatDateTime, type TKey } from "@/lib/i18n/core";
 import { getT } from "@/lib/i18n/server";
+import { getSettings } from "@/lib/settings";
 import { allowedNext, getOrderWithItems } from "@/lib/store";
 import { StatusActions } from "./status-actions";
 
@@ -21,13 +22,14 @@ export default async function OrderPage({ params }: PageProps<"/dashboard/orders
   const { t, locale } = await getT();
   const order = await getOrderWithItems(Number((await params).id));
   if (!order) notFound();
+  const store = await getSettings("store");
   const next = allowedNext(order.status);
 
   return (
     <>
       <PageHeader
         title={t("order.title", { n: order.number })}
-        description={t("order.placed", { date: formatDateTime(order.createdAt, locale), source: t(`order.via.${order.source}` as TKey) })}
+        description={t("order.placed", { date: formatDateTime(order.createdAt, locale, store.timezone), source: t(`order.via.${order.source}` as TKey) })}
         actions={
           <>
             <Link href="/dashboard/orders" className="btn-ghost">

@@ -566,6 +566,8 @@ export const ar: Dict = {
   "settings.team.change": "تغيير كلمة المرور",
   "settings.team.wrongCurrent": "كلمة المرور الحالية غير صحيحة.",
   "settings.language": "لغة لوحة التحكم",
+  "settings.ownerOnly": "مالك المتجر فقط يستطيع تغيير الإعدادات.",
+  "settings.viewOnly": "يمكنك عرض الإعدادات، لكن مالك المتجر فقط يستطيع تغييرها.",
 
   /* ---------- ملاحظات النظام ---------- */
   "note.orderPlaced": "🛒 سجّل المساعد طلبًا جديدًا #{n}.",

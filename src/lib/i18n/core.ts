@@ -28,16 +28,49 @@ export function intlTag(locale: Locale): string {
   return locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
 }
 
-export function formatDate(d: Date | number | string, locale: Locale, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }) {
-  return new Date(d).toLocaleDateString(intlTag(locale), opts);
+/** A time zone Intl accepts, or undefined (then the runtime's own zone is used). */
+function tz(timeZone?: string) {
+  if (!timeZone) return undefined;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone });
+    return timeZone;
+  } catch {
+    return undefined;
+  }
 }
 
-export function formatTime(d: Date | number, locale: Locale) {
-  return new Date(d).toLocaleTimeString(intlTag(locale), { hour: "2-digit", minute: "2-digit" });
+/** Pass the store's time zone on the server, so a Cairo shop on a UTC server still sees Cairo times. */
+export function formatDate(d: Date | number | string, locale: Locale, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }, timeZone?: string) {
+  return new Date(d).toLocaleDateString(intlTag(locale), { ...opts, timeZone: tz(timeZone ?? opts.timeZone) });
 }
 
-export function formatDateTime(d: Date | number, locale: Locale) {
-  return new Date(d).toLocaleString(intlTag(locale), { dateStyle: "medium", timeStyle: "short" });
+export function formatTime(d: Date | number, locale: Locale, timeZone?: string) {
+  return new Date(d).toLocaleTimeString(intlTag(locale), { hour: "2-digit", minute: "2-digit", timeZone: tz(timeZone) });
+}
+
+export function formatDateTime(d: Date | number, locale: Locale, timeZone?: string) {
+  return new Date(d).toLocaleString(intlTag(locale), { dateStyle: "medium", timeStyle: "short", timeZone: tz(timeZone) });
+}
+
+/** Minutes the given time zone is ahead of UTC right now (Cairo: 120 or 180). */
+export function tzOffsetMinutes(timeZone: string, at = Date.now()): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).formatToParts(at);
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+    const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+    return Math.round((asUtc - Math.floor(at / 1000) * 1000) / 60_000);
+  } catch {
+    return 0;
+  }
 }
 
 /** "just now", "5m ago" / "الآن", "منذ ٥ دقائق" (Latin digits). */

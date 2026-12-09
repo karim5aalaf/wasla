@@ -31,8 +31,9 @@ const storeSchema = z.object({
 });
 
 export async function saveStoreSettings(raw: z.infer<typeof storeSchema>): Promise<Result> {
-  await requireUser();
+  const me = await requireUser();
   const { t } = await getT();
+  if (me.role !== "owner") return { ok: false, message: t("settings.ownerOnly") };
   const parsed = storeSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
   try {
@@ -65,8 +66,9 @@ const aiSchema = z.object({
 });
 
 export async function saveAiSettings(raw: z.infer<typeof aiSchema>): Promise<Result> {
-  await requireUser();
+  const me = await requireUser();
   const { t } = await getT();
+  if (me.role !== "owner") return { ok: false, message: t("settings.ownerOnly") };
   const parsed = aiSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
   const { keys, ...ai } = parsed.data;
@@ -125,8 +127,9 @@ const waSchema = z.object({
 });
 
 export async function saveWhatsAppSettings(raw: z.infer<typeof waSchema>): Promise<Result> {
-  await requireUser();
+  const me = await requireUser();
   const { t } = await getT();
+  if (me.role !== "owner") return { ok: false, message: t("settings.ownerOnly") };
   if (DEMO_MODE) return { ok: false, message: t("common.demoDisabled") };
   const parsed = waSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };

@@ -77,6 +77,19 @@ export function Simulator({
     localStorage.setItem("wasla-sim", JSON.stringify(identity));
   }, [identity]);
 
+  // Leaving the page while recording: switch the microphone off
+  useEffect(
+    () => () => {
+      const rec = recorder.current;
+      if (rec) {
+        rec.onstop = null;
+        if (rec.state !== "inactive") rec.stop();
+        rec.stream.getTracks().forEach((tr) => tr.stop());
+      }
+    },
+    [],
+  );
+
   /** Fetch the whole chat; cheap enough for a test chat and picks up voice-note transcripts. */
   const poll = useCallback(async () => {
     if (!convId) return;

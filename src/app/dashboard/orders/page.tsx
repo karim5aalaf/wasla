@@ -11,6 +11,7 @@ import { OrderStatusBadge } from "@/components/status-badge";
 import { money } from "@/lib/format";
 import { formatDate, formatTime, type TKey } from "@/lib/i18n/core";
 import { getT } from "@/lib/i18n/server";
+import { getSettings } from "@/lib/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -41,11 +42,13 @@ export default async function OrdersPage({ searchParams }: PageProps<"/dashboard
   }
   const filter = where.length ? and(...where) : undefined;
 
-  const [rows, [{ total }], counts] = await Promise.all([
+  const [rows, [{ total }], counts, store] = await Promise.all([
     db.query.orders.findMany({ where: filter, orderBy: desc(schema.orders.createdAt), limit: PAGE, offset: (page - 1) * PAGE }),
     db.select({ total: sql<number>`count(*)` }).from(schema.orders).where(filter),
     db.select({ status: schema.orders.status, n: sql<number>`count(*)` }).from(schema.orders).groupBy(schema.orders.status),
+    getSettings("store"),
   ]);
+  const zone = store.timezone;
   const itemCounts = rows.length
     ? await db
         .select({ orderId: schema.orderItems.orderId, n: sql<number>`sum(${schema.orderItems.quantity})` })
@@ -117,7 +120,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/dashboard
                           #{o.number} <span className="font-normal text-zinc-500">· {o.customerName}</span>
                         </p>
                         <p className="text-xs text-zinc-500">
-                          {o.city} · {t("orders.col.items")}: {itemsBy.get(o.id) ?? 0} · {formatDate(o.createdAt, locale)}
+                          {o.city} · {t("orders.col.items")}: {itemsBy.get(o.id) ?? 0} · {formatDate(o.createdAt, locale, undefined, zone)}
                         </p>
                       </div>
                       <div className="flex flex-col items-end gap-1">
@@ -164,7 +167,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/dashboard
                           <OrderStatusBadge status={o.status} />
                         </td>
                         <td className="cell-td text-zinc-500">
-                          {formatDate(o.createdAt, locale)} <span dir="ltr">{formatTime(o.createdAt, locale)}</span>
+                          {formatDate(o.createdAt, locale, undefined, zone)} <span dir="ltr">{formatTime(o.createdAt, locale, zone)}</span>
                         </td>
                       </tr>
                     ))}

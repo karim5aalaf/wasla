@@ -48,7 +48,8 @@ export async function DELETE(req: NextRequest) {
     await db.delete(schema.messages).where(eq(schema.messages.conversationId, conv.id));
     await db
       .update(schema.conversations)
-      .set({ mode: "ai", status: "open", unread: 0, handoffReason: null, lastMessagePreview: "", updatedAt: new Date() })
+      // A clean start: no old basket, reminder or handoff carries over into the new test chat
+      .set({ mode: "ai", status: "open", unread: 0, handoffReason: null, handoffAt: null, draft: null, remindedAt: null, lastMessagePreview: "", updatedAt: new Date() })
       .where(eq(schema.conversations.id, conv.id));
   }
   return Response.json({ ok: true });

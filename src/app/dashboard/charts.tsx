@@ -28,7 +28,7 @@ export function RevenueChart({ data, currency }: { data: { day: string; revenue:
             tick={{ fontSize: 11, fill: INK_MUTED }}
             interval="preserveStartEnd"
             minTickGap={24}
-            tickFormatter={(d: string) => formatDate(d, locale)}
+            tickFormatter={(d: string) => formatDate(d, locale, undefined, "UTC")}
           />
           <YAxis
             orientation={rtl ? "right" : "left"}
@@ -46,7 +46,7 @@ export function RevenueChart({ data, currency }: { data: { day: string; revenue:
               const p = payload[0].payload as { day: string; revenue: number; orders: number };
               return (
                 <div dir={rtl ? "rtl" : "ltr"} className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs shadow-md">
-                  <p className="font-medium text-zinc-900">{formatDate(p.day, locale, { weekday: "short", day: "numeric", month: "short" })}</p>
+                  <p className="font-medium text-zinc-900">{formatDate(p.day, locale, { weekday: "short", day: "numeric", month: "short" }, "UTC")}</p>
                   <p className="mt-1 text-zinc-700">
                     <span className="me-1.5 inline-block size-2 rounded-full" style={{ background: BRAND }} />
                     {fmtMoney(p.revenue, currency)} · {p.orders === 1 ? t("overview.chartOrder") : t("overview.chartOrders", { n: p.orders })}

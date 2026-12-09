@@ -68,6 +68,7 @@ export function SettingsTabs(props: {
   users: TeamUser[];
 }) {
   const { t } = useT();
+  const owner = props.me.role === "owner";
   const [tab, setTab] = useState(TABS.some((x) => x.id === props.initialTab) ? props.initialTab : "store");
   const go = (id: string) => {
     setTab(id);
@@ -90,9 +91,10 @@ export function SettingsTabs(props: {
         ))}
       </nav>
       <div className="max-w-3xl min-w-0 space-y-6">
-        {tab === "store" && <StoreTab initial={props.store} />}
-        {tab === "ai" && <AiTab initial={props.ai} secrets={props.secrets} demo={props.demo} />}
-        {tab === "whatsapp" && <WhatsAppTab initial={props.whatsapp} secrets={props.secrets} webhookUrl={props.webhookUrl} publicUrlSet={props.publicUrlSet} demo={props.demo} />}
+        {!owner && tab !== "team" && <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">{t("settings.viewOnly")}</p>}
+        {tab === "store" && <StoreTab initial={props.store} readOnly={!owner} />}
+        {tab === "ai" && <AiTab initial={props.ai} secrets={props.secrets} demo={props.demo} readOnly={!owner} />}
+        {tab === "whatsapp" && <WhatsAppTab initial={props.whatsapp} secrets={props.secrets} webhookUrl={props.webhookUrl} publicUrlSet={props.publicUrlSet} demo={props.demo} readOnly={!owner} />}
         {tab === "team" && <TeamTab users={props.users} me={props.me} demo={props.demo} />}
       </div>
     </div>
@@ -141,7 +143,7 @@ function CurrencyPicker({ value, onChange }: { value: string; onChange: (c: stri
   );
 }
 
-function StoreTab({ initial }: { initial: StoreSettings }) {
+function StoreTab({ initial, readOnly }: { initial: StoreSettings; readOnly: boolean }) {
   const { t } = useT();
   const [s, setS] = useState(initial);
   const [r, setR] = useState<Result | null>(null);
@@ -235,7 +237,7 @@ function StoreTab({ initial }: { initial: StoreSettings }) {
           <p className="hint">{t("settings.store.tzHint")}</p>
         </div>
         <div className="flex flex-wrap items-end gap-3 sm:col-span-2">
-          <button className="btn-primary" disabled={pending}>
+          <button className="btn-primary" disabled={pending || readOnly}>
             {pending && <Loader2 className="size-4 animate-spin" />} {t("common.save")}
           </button>
           <Notice r={r} />
@@ -253,7 +255,7 @@ const PROVIDERS: { id: AiProvider; label: string; secret: SecretName; keyUrl: st
   { id: "gemini", label: "Google Gemini", secret: "geminiKey", keyUrl: "https://aistudio.google.com/apikey", note: "settings.ai.p.gemini" },
 ];
 
-function AiTab({ initial, secrets, demo }: { initial: AiSettings; secrets: Secrets; demo: boolean }) {
+function AiTab({ initial, secrets, demo, readOnly }: { initial: AiSettings; secrets: Secrets; demo: boolean; readOnly: boolean }) {
   const { t } = useT();
   const router = useRouter();
   const [s, setS] = useState(initial);
@@ -402,7 +404,7 @@ function AiTab({ initial, secrets, demo }: { initial: AiSettings; secrets: Secre
               dir="ltr"
               autoComplete="off"
               className="input font-mono"
-              disabled={demo || status.fromEnv}
+              disabled={demo || readOnly || status.fromEnv}
               placeholder={status.fromEnv ? t("settings.ai.keyEnv") : status.set ? t("settings.ai.keyReplace", { k: status.last4 }) : t("settings.ai.keyPaste")}
               value={keys[s.provider] ?? ""}
               onChange={(e) => setKeys({ ...keys, [s.provider]: e.target.value })}
@@ -492,7 +494,7 @@ function AiTab({ initial, secrets, demo }: { initial: AiSettings; secrets: Secre
       </Section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button className="btn-primary" onClick={save} disabled={pending}>
+        <button className="btn-primary" onClick={save} disabled={pending || readOnly}>
           {pending && <Loader2 className="size-4 animate-spin" />} {t("settings.ai.save")}
         </button>
         <Notice r={r} />
@@ -529,7 +531,23 @@ function CopyField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function WhatsAppTab({ initial, secrets, webhookUrl, publicUrlSet, demo }: { initial: WhatsAppSettings; secrets: Secrets; webhookUrl: string; publicUrlSet: boolean; demo: boolean }) {
+function WhatsAppTab({
+  initial,
+  secrets,
+  webhookUrl,
+  publicUrlSet,
+  demo: demoMode,
+  readOnly,
+}: {
+  initial: WhatsAppSettings;
+  secrets: Secrets;
+  webhookUrl: string;
+  publicUrlSet: boolean;
+  demo: boolean;
+  readOnly: boolean;
+}) {
+  // Staff (agents) see the same read-only form as demo visitors
+  const demo = demoMode || readOnly;
   const { t } = useT();
   const router = useRouter();
   const [s, setS] = useState(initial);
@@ -653,7 +671,7 @@ function WhatsAppTab({ initial, secrets, webhookUrl, publicUrlSet, demo }: { ini
           </button>
           <Notice r={r ?? test} />
         </div>
-        {demo && <p className="hint mt-3">{t("settings.wa.readOnly")}</p>}
+        {demoMode && <p className="hint mt-3">{t("settings.wa.readOnly")}</p>}
       </Section>
 
       <Section title={t("settings.wa.good")}>

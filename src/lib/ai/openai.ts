@@ -3,7 +3,7 @@ import type {
   ChatCompletionMessageParam,
   ChatCompletionTool,
 } from "openai/resources/chat/completions";
-import { MAX_STEPS, ProviderError, tooManySteps, TRANSCRIBE_PROMPT, type Provider, type RunInput, type RunResult } from "./types";
+import { MAX_STEPS, ProviderError, tooManySteps, type Provider, type RunInput, type RunResult } from "./types";
 
 function wrap(err: unknown): never {
   if (err instanceof OpenAI.AuthenticationError) throw new ProviderError("The OpenAI API key is invalid.", "auth");
@@ -76,7 +76,8 @@ export const openai: Provider = {
       const result = await client.audio.transcriptions.create({
         file: await toFile(audio, `voice.${ext}`, { type: mimeType.split(";")[0] }),
         model: "gpt-transcribe",
-        prompt: TRANSCRIBE_PROMPT,
+        // A short context hint only: these models treat the prompt as earlier transcript text
+        prompt: "A customer's voice note to an online shop, in Arabic (any dialect) or English.",
       });
       return result.text.trim();
     } catch (err) {

@@ -8,7 +8,7 @@ import { OrderStatusBadge } from "@/components/status-badge";
 import { providerKey } from "@/lib/ai";
 import { requireUser } from "@/lib/auth";
 import { money } from "@/lib/format";
-import { timeAgo, type T } from "@/lib/i18n/core";
+import { timeAgo, tzOffsetMinutes, type T } from "@/lib/i18n/core";
 import { getT } from "@/lib/i18n/server";
 import { getSecret, getSettings } from "@/lib/settings";
 import { RevenueChart, TopProductsChart } from "./charts";
@@ -55,6 +55,8 @@ export default async function OverviewPage() {
   const prevSince = new Date(now - 60 * DAY);
   const [store, ai] = await Promise.all([getSettings("store"), getSettings("ai")]);
   const hasKey = !!(await getSecret(providerKey[ai.provider]));
+  // Days are counted in the shop's time zone (a 23:30 Cairo order belongs to that Cairo day)
+  const offsetMs = tzOffsetMinutes(store.timezone, now) * 60_000;
   const notCancelled = ne(schema.orders.status, "cancelled");
 
   const [cur, prev, daily, convs, handoffs, runs, top, recent, pendingOrders, waiting, reminders, recovered] = await Promise.all([
@@ -68,7 +70,7 @@ export default async function OverviewPage() {
       .where(and(gte(schema.orders.createdAt, prevSince), lt(schema.orders.createdAt, since), notCancelled)),
     db
       .select({
-        day: sql<string>`date(${schema.orders.createdAt} / 1000, 'unixepoch')`,
+        day: sql<string>`date((${schema.orders.createdAt} + ${offsetMs}) / 1000, 'unixepoch')`,
         revenue: sql<number>`sum(${schema.orders.total})`,
         orders: sql<number>`count(*)`,
       })
@@ -114,12 +116,21 @@ export default async function OverviewPage() {
       .select({ n: sql<number>`count(*)`, revenue: sql<number>`coalesce(sum(${schema.orders.total}),0)` })
       .from(schema.orders)
       .innerJoin(schema.conversations, eq(schema.conversations.id, schema.orders.conversationId))
-      .where(and(gte(schema.orders.createdAt, since), notCancelled, isNotNull(schema.conversations.remindedAt), gt(schema.orders.createdAt, schema.conversations.remindedAt))),
+      .where(
+        and(
+          gte(schema.orders.createdAt, since),
+          notCancelled,
+          isNotNull(schema.conversations.remindedAt),
+          gt(schema.orders.createdAt, schema.conversations.remindedAt),
+          // only orders placed within a day of the reminder count as won back by it
+          sql`${schema.orders.createdAt} <= ${schema.conversations.remindedAt} + 86400000`,
+        ),
+      ),
   ]);
 
   const byDay = new Map(daily.map((d) => [d.day, d]));
   const series = Array.from({ length: 30 }, (_, i) => {
-    const day = new Date(now - (29 - i) * DAY).toISOString().slice(0, 10);
+    const day = new Date(now + offsetMs - (29 - i) * DAY).toISOString().slice(0, 10);
     const d = byDay.get(day);
     return { day, revenue: Number(d?.revenue ?? 0), orders: Number(d?.orders ?? 0) };
   });

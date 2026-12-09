@@ -567,6 +567,8 @@ export const en = {
   "settings.team.change": "Change password",
   "settings.team.wrongCurrent": "Your current password is wrong.",
   "settings.language": "Dashboard language",
+  "settings.ownerOnly": "Only the store owner can change settings.",
+  "settings.viewOnly": "You can view the settings, but only the store owner can change them.",
 
   /* ---------- system notes (stored as keys) ---------- */
   "note.orderPlaced": "🛒 New order #{n} placed by the assistant.",

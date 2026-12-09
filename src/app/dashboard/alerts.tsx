@@ -85,11 +85,16 @@ export function useAlerts(initialCounts: { inbox: number; orders: number }) {
         if (pref === "on" && audio.current) chime(audio.current);
         if (pref !== "off" && permission === "granted" && document.hidden)
           for (const a of fresh) {
-            const n = new Notification(text(a), { body: a.detail, tag: a.key, icon: "/icon.svg" });
-            n.onclick = () => {
-              window.focus();
-              window.location.assign(new URL(a.href, window.location.origin).toString());
-            };
+            try {
+              const n = new Notification(text(a), { body: a.detail, tag: a.key, icon: "/icon.svg" });
+              n.onclick = () => {
+                window.focus();
+                window.location.assign(new URL(a.href, window.location.origin).toString());
+              };
+            } catch {
+              // Android Chrome only allows notifications through a service worker; the sound,
+              // the cards and the tab title still tell the owner.
+            }
           }
         if (document.hidden) {
           unseen.current += fresh.length;

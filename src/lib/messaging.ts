@@ -50,9 +50,12 @@ export async function recordIncoming(
   return msg;
 }
 
-/** Update a message's text after the fact (voice note transcript) and the chat preview. */
-export async function setMessageBody(messageId: number, conversationId: number, body: string, preview: string) {
-  await db.update(schema.messages).set({ body }).where(eq(schema.messages.id, messageId));
+/** Update a message's text after the fact (voice note transcript + recording link) and the chat preview. */
+export async function setMessageBody(messageId: number, conversationId: number, body: string, preview: string, audioUrl?: string | null) {
+  await db
+    .update(schema.messages)
+    .set({ body, ...(audioUrl !== undefined ? { audioUrl } : {}) })
+    .where(eq(schema.messages.id, messageId));
   await db
     .update(schema.conversations)
     .set({ lastMessagePreview: truncate(preview.replace(/\s+/g, " "), 120) })

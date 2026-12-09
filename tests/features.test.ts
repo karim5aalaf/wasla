@@ -128,6 +128,31 @@ describe("voice notes", () => {
     expect(conv!.lastMessagePreview).toBe("🎤 عايز فستان أسود مقاس M");
   });
 
+  it("uses the backup model when the main one is over its limit", async () => {
+    const { ProviderError } = await import("@/lib/ai/types");
+    const ai = await m.settings.getSettings("ai");
+    await m.settings.saveSettings("ai", { ...ai, provider: "gemini", models: { ...ai.models, gemini: "main-model" }, backupModels: { ...ai.backupModels, gemini: "backup-model" } });
+    const tried: string[] = [];
+    m.ai.providers.gemini = {
+      ...m.ai.providers.gemini,
+      async transcribe({ model }) {
+        tried.push(model);
+        if (model === "main-model") throw new ProviderError("limit", "rate_limit");
+        return "hello from the backup";
+      },
+    };
+    const { conversation } = await m.store.getOrCreateConversation("201700000012", "simulator", "Voice 3");
+    const msg = await m.messaging.recordIncoming(conversation.id, "", undefined, { kind: "voice" });
+    // Before processing there is no recording link: the dashboard shows "in progress", not "failed"
+    expect(msg!.audioUrl).toBeNull();
+    await m.voice.processVoiceNote({ messageId: msg!.id, conversationId: conversation.id, audio: Buffer.alloc(3000), mimeType: "audio/ogg" });
+    const msgs = await messagesOf(conversation.id);
+    expect(tried).toEqual(["main-model", "backup-model"]);
+    expect(msgs[0].body).toBe("hello from the backup");
+    expect(msgs[0].audioUrl).toMatch(/\.ogg$/);
+    await m.settings.saveSettings("ai", ai);
+  });
+
   it("leaves a team note when the voice note can't be transcribed", async () => {
     const { ProviderError } = await import("@/lib/ai/types");
     m.ai.providers.gemini = {
@@ -158,5 +183,17 @@ describe("translations", () => {
     expect(noteText(body, translator("ar"))).toBe("غيّر Mariam حالة الطلب #1016 إلى مؤكد.");
     expect(noteText("plain old note", translator("ar"))).toBe("plain old note");
     expect(timeAgo(Date.now() - 5 * 60_000, "ar")).toMatch(/5/);
+  });
+
+  it("formats times in the shop's time zone, whatever the server's zone is", async () => {
+    const { formatTime, tzOffsetMinutes } = await import("@/lib/i18n/core");
+    const at = Date.UTC(2026, 11, 9, 21, 30); // 21:30 UTC on 9 Dec
+    expect(tzOffsetMinutes("UTC", at)).toBe(0);
+    expect(tzOffsetMinutes("Asia/Riyadh", at)).toBe(180);
+    expect(tzOffsetMinutes("Asia/Kolkata", at)).toBe(330);
+    expect(tzOffsetMinutes("Not/AZone", at)).toBe(0);
+    expect(formatTime(at, "en", "Asia/Riyadh")).toBe("00:30");
+    expect(formatTime(at, "en", "UTC")).toBe("21:30");
+    expect(formatTime(at, "en", "bad zone")).toMatch(/\d\d:\d\d/); // falls back instead of crashing
   });
 });

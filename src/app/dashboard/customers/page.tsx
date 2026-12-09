@@ -118,7 +118,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/dashbo
                         <td className="cell-td text-end tabular-nums">{Number(c.orders)}</td>
                         <td className="cell-td text-end font-medium tabular-nums">{money(Number(c.spent), store.currency)}</td>
                         <td className="cell-td text-zinc-500">{c.lastOrder ? timeAgo(Number(c.lastOrder), locale) : "—"}</td>
-                        <td className="cell-td text-zinc-500">{formatDate(c.createdAt, locale, { day: "numeric", month: "short", year: "numeric" })}</td>
+                        <td className="cell-td text-zinc-500">{formatDate(c.createdAt, locale, { day: "numeric", month: "short", year: "numeric" }, store.timezone)}</td>
                         <td className="cell-td text-end">
                           {latestConv.has(c.id) && (
                             <Link href={`/dashboard/inbox?c=${latestConv.get(c.id)}`} className="btn-ghost btn-sm">

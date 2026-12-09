@@ -49,7 +49,7 @@ async function history(conversationId: number, limit: number): Promise<{ turns: 
   for (const m of rows) {
     const role = m.role === "customer" ? "user" : "assistant";
     let text = m.body.trim();
-    if (m.kind === "voice") text = text ? `[Voice note] ${text}` : VOICE_UNREADABLE;
+    if (m.kind === "voice") text = text ? `[Voice note] ${text}` : m.audioUrl ? VOICE_UNREADABLE : "[The customer sent a voice note that is still being processed]";
     if (m.role === "agent") text = `[Team member] ${text}`;
     if (m.imageUrl && m.role !== "customer") text = `[Sent a product photo] ${text}`.trim();
     if (!text) continue;
