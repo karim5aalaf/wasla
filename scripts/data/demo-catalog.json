@@ -1,0 +1,1185 @@
+[
+  {
+    "sku": "WS-M001",
+    "name": "Classic Oxford Shirt",
+    "category": "Men",
+    "type": "Shirts",
+    "description": "A wardrobe cornerstone. Our Oxford shirt is cut from a soft, breathable cotton weave with a button-down collar that keeps its shape all day — sharp under a blazer, easy with chinos.",
+    "price": 45,
+    "compareAtPrice": null,
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "White"
+    ],
+    "material": "100% cotton Oxford weave",
+    "details": [
+      "Tailored fit — true to size",
+      "Button-down collar",
+      "Single chest pocket",
+      "Curved hem — wear tucked or untucked",
+      "Mother-of-pearl effect buttons",
+      "Fabric weight: 140 g/m²",
+      "Care: Machine wash cold (30°C) with similar colours; Do not bleach; Tumble dry low or line dry; Warm iron if needed"
+    ],
+    "stock": 40,
+    "featured": true,
+    "imageUrl": "/demo/products/classic-oxford-shirt.jpg"
+  },
+  {
+    "sku": "WS-M002",
+    "name": "Linen Camp-Collar Shirt",
+    "category": "Men",
+    "type": "Shirts",
+    "description": "Made for warm days. Pure linen in a relaxed camp-collar cut that gets softer with every wash.",
+    "price": 49,
+    "compareAtPrice": null,
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "Sand"
+    ],
+    "material": "100% linen",
+    "details": [
+      "Relaxed fit",
+      "Open camp collar",
+      "Short sleeves",
+      "Straight hem for wearing untucked",
+      "Naturally breathable and quick-drying",
+      "Care: Machine wash 30°C on a gentle cycle; Line dry in the shade; Iron while slightly damp; Do not bleach"
+    ],
+    "stock": 30,
+    "featured": false,
+    "imageUrl": "/demo/products/linen-camp-collar-shirt.jpg"
+  },
+  {
+    "sku": "WS-M003",
+    "name": "Essential Cotton Tee",
+    "category": "Men",
+    "type": "T-Shirts & Polos",
+    "description": "The perfect everyday tee: heavyweight combed cotton with a structured neckline that never sags.",
+    "price": 22,
+    "compareAtPrice": null,
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "Black"
+    ],
+    "material": "100% combed cotton, 220 g/m²",
+    "details": [
+      "Regular fit",
+      "Reinforced crew neck",
+      "Pre-shrunk fabric",
+      "Double-stitched hems",
+      "Fabric weight: 220 g/m²",
+      "Care: Machine wash cold (30°C) with similar colours; Do not bleach; Tumble dry low or line dry; Warm iron if needed"
+    ],
+    "stock": 80,
+    "featured": false,
+    "imageUrl": "/demo/products/essential-cotton-tee.jpg"
+  },
+  {
+    "sku": "WS-M004",
+    "name": "Piqué Polo Shirt",
+    "category": "Men",
+    "type": "T-Shirts & Polos",
+    "description": "A refined polo in textured cotton piqué with a crisp ribbed collar — smart enough for the office, easy enough for the weekend.",
+    "price": 35,
+    "compareAtPrice": null,
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "Navy"
+    ],
+    "material": "100% cotton piqué",
+    "details": [
+      "Slim fit",
+      "Ribbed collar and cuffs",
+      "Two-button placket",
+      "Side vents at hem",
+      "Tonal WEARSO embroidery",
+      "Care: Machine wash cold (30°C) with similar colours; Do not bleach; Tumble dry low or line dry; Warm iron if needed"
+    ],
+    "stock": 45,
+    "featured": false,
+    "imageUrl": "/demo/products/pique-polo-shirt.jpg"
+  },
+  {
+    "sku": "WS-M005",
+    "name": "Merino Knit Sweater",
+    "category": "Men",
+    "type": "Knitwear",
+    "description": "Fine-gauge merino that is light, warm and naturally temperature-regulating. Layer it over a shirt or wear it on its own.",
+    "price": 69,
+    "compareAtPrice": 85,
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "Charcoal"
+    ],
+    "material": "100% extra-fine merino wool",
+    "details": [
+      "Regular fit",
+      "Crew neck",
+      "Ribbed cuffs and hem",
+      "Fine 14-gauge knit",
+      "Naturally odour-resistant",
+      "Care: Hand wash cold or dry clean; Dry flat, away from direct heat; Do not tumble dry; Store folded, not hung"
+    ],
+    "stock": 20,
+    "featured": true,
+    "imageUrl": "/demo/products/merino-knit-sweater.jpg"
+  },
+  {
+    "sku": "WS-M006",
+    "name": "Quarter-Zip Knit",
+    "category": "Men",
+    "type": "Knitwear",
+    "description": "A modern classic with a stand collar and metal zip. Soft cotton-wool yarn for comfort from autumn to spring.",
+    "price": 75,
+    "compareAtPrice": null,
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "Camel"
+    ],
+    "material": "80% cotton, 20% wool",
+    "details": [
+      "Regular fit",
+      "Stand collar with quarter zip",
+      "Brushed gold-tone zip puller",
+      "Ribbed trims",
+      "Care: Hand wash cold or dry clean; Dry flat, away from direct heat; Do not tumble dry; Store folded, not hung"
+    ],
+    "stock": 18,
+    "featured": false,
+    "imageUrl": "/demo/products/quarter-zip-knit.jpg"
+  },
+  {
+    "sku": "WS-M007",
+    "name": "Slim Chino Trousers",
+    "category": "Men",
+    "type": "Trousers",
+    "description": "Clean, versatile chinos in a stretch cotton twill. A slim, tapered leg that moves with you.",
+    "price": 55,
+    "compareAtPrice": null,
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "Beige"
+    ],
+    "material": "98% cotton, 2% elastane",
+    "details": [
+      "Slim, tapered fit",
+      "Mid rise",
+      "Zip fly with button",
+      "Two side pockets and two back welt pockets",
+      "Inside leg: 81 cm (size 32)",
+      "Care: Machine wash cold (30°C) with similar colours; Do not bleach; Tumble dry low or line dry; Warm iron if needed"
+    ],
+    "stock": 35,
+    "featured": false,
+    "imageUrl": "/demo/products/slim-chino-trousers.jpg"
+  },
+  {
+    "sku": "WS-M008",
+    "name": "Tailored Wool Trousers",
+    "category": "Men",
+    "type": "Trousers",
+    "description": "Pressed-crease trousers with a soft drape. Pair with the Tailored Wool Blazer for a complete suit look.",
+    "price": 79,
+    "compareAtPrice": null,
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "Charcoal"
+    ],
+    "material": "70% wool, 30% polyester",
+    "details": [
+      "Tailored fit",
+      "Pressed front crease",
+      "Hook-and-bar closure",
+      "Partially lined",
+      "Unfinished hem available on request",
+      "Care: Dry clean only; Cool iron on the reverse side; Hang on a shaped hanger"
+    ],
+    "stock": 20,
+    "featured": false,
+    "imageUrl": "/demo/products/tailored-wool-trousers.jpg"
+  },
+  {
+    "sku": "WS-M009",
+    "name": "Selvedge Slim Jeans",
+    "category": "Men",
+    "type": "Denim",
+    "description": "Deep indigo denim with a touch of stretch. A slim cut that fades beautifully over time.",
+    "price": 69,
+    "compareAtPrice": null,
+    "sizes": [
+      "30",
+      "32",
+      "34",
+      "36",
+      "38"
+    ],
+    "colors": [
+      "Indigo"
+    ],
+    "material": "99% cotton, 1% elastane — 12.5 oz denim",
+    "details": [
+      "Slim fit",
+      "Five-pocket styling",
+      "Button fly",
+      "Selvedge detail on the outseam",
+      "Denim weight: 12.5 oz",
+      "Care: Wash inside out at 30°C; Wash with dark colours; Line dry to keep the shape; Do not bleach"
+    ],
+    "stock": 30,
+    "featured": false,
+    "imageUrl": "/demo/products/selvedge-slim-jeans.jpg"
+  },
+  {
+    "sku": "WS-M010",
+    "name": "Tailored Wool Blazer",
+    "category": "Men",
+    "type": "Jackets & Blazers",
+    "description": "Our signature blazer: a sharp, modern silhouette with soft shoulders and notch lapels. Dress it up or wear it over a tee.",
+    "price": 149,
+    "compareAtPrice": 189,
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "Navy"
+    ],
+    "material": "65% wool, 35% polyester — half-lined",
+    "details": [
+      "Tailored fit",
+      "Notch lapels",
+      "Two-button front",
+      "Half-lined for breathability",
+      "Double back vent",
+      "Three inner pockets",
+      "Care: Dry clean only; Cool iron on the reverse side; Hang on a shaped hanger"
+    ],
+    "stock": 15,
+    "featured": true,
+    "imageUrl": "/demo/products/tailored-wool-blazer.jpg"
+  },
+  {
+    "sku": "WS-M011",
+    "name": "Water-Repellent Bomber",
+    "category": "Men",
+    "type": "Jackets & Blazers",
+    "description": "A lightweight bomber with a water-repellent finish — the easy layer for cool evenings and travel.",
+    "price": 119,
+    "compareAtPrice": null,
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "colors": [
+      "Olive"
+    ],
+    "material": "Nylon shell, polyester lining",
+    "details": [
+      "Regular fit",
+      "Ribbed collar, cuffs and hem",
+      "Two-way metal zip",
+      "Water-repellent coating",
+      "Inner zip pocket",
+      "Care: Machine wash 30°C on a gentle cycle; Do not tumble dry; Do not iron the shell; Do not dry clean"
+    ],
+    "stock": 16,
+    "featured": false,
+    "imageUrl": "/demo/products/water-repellent-bomber.jpg"
+  },
+  {
+    "sku": "WS-W001",
+    "name": "Satin Wrap Dress",
+    "category": "Women",
+    "type": "Dresses",
+    "description": "A fluid wrap dress that flatters every shape, finished with a tie waist and soft flutter sleeves. From dinners to weddings.",
+    "price": 89,
+    "compareAtPrice": null,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "Emerald"
+    ],
+    "material": "100% viscose satin",
+    "details": [
+      "Regular fit — adjustable tie waist",
+      "V-neckline",
+      "Flutter sleeves",
+      "Midi length: 118 cm (size S)",
+      "Lined bodice",
+      "Care: Hand wash cold or dry clean; Do not wring; Dry flat in the shade; Cool iron on the reverse side"
+    ],
+    "stock": 18,
+    "featured": true,
+    "imageUrl": "/demo/products/satin-wrap-dress.jpg"
+  },
+  {
+    "sku": "WS-W002",
+    "name": "Linen Midi Dress",
+    "category": "Women",
+    "type": "Dresses",
+    "description": "Effortless summer elegance: a square-neck linen dress with a softly gathered skirt and hidden side pockets.",
+    "price": 79,
+    "compareAtPrice": null,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "White"
+    ],
+    "material": "100% linen",
+    "details": [
+      "Relaxed fit",
+      "Square neckline",
+      "Adjustable shoulder straps",
+      "Side pockets",
+      "Midi length",
+      "Care: Machine wash 30°C on a gentle cycle; Line dry in the shade; Iron while slightly damp; Do not bleach"
+    ],
+    "stock": 20,
+    "featured": false,
+    "imageUrl": "/demo/products/linen-midi-dress.jpg"
+  },
+  {
+    "sku": "WS-W003",
+    "name": "Knit Midi Dress",
+    "category": "Women",
+    "type": "Dresses",
+    "description": "A sculpting rib-knit dress that skims the body with comfortable stretch. Elegant with heels, chic with sneakers.",
+    "price": 69,
+    "compareAtPrice": null,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "Black"
+    ],
+    "material": "75% viscose, 25% polyamide",
+    "details": [
+      "Body-contour fit",
+      "High crew neck",
+      "Long sleeves",
+      "Midi length",
+      "Soft stretch rib knit",
+      "Care: Hand wash cold or dry clean; Dry flat, away from direct heat; Do not tumble dry; Store folded, not hung"
+    ],
+    "stock": 22,
+    "featured": false,
+    "imageUrl": "/demo/products/knit-midi-dress.jpg"
+  },
+  {
+    "sku": "WS-W004",
+    "name": "Crepe Kimono Abaya",
+    "category": "Women",
+    "type": "Modest Wear",
+    "description": "A modern open-front abaya in fluid crepe with wide kimono sleeves and a matching belt. Lightweight and wrinkle-resistant.",
+    "price": 99,
+    "compareAtPrice": null,
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "Black"
+    ],
+    "material": "Premium crepe (100% polyester)",
+    "details": [
+      "Flowing open-front cut",
+      "Wide kimono sleeves",
+      "Matching tie belt included",
+      "Lengths: S 140 cm · M 145 cm · L 150 cm · XL 155 cm",
+      "Wrinkle-resistant fabric",
+      "Care: Machine wash cold on a gentle cycle; Hang to dry; Cool iron; Do not bleach"
+    ],
+    "stock": 14,
+    "featured": true,
+    "imageUrl": "/demo/products/crepe-kimono-abaya.jpg"
+  },
+  {
+    "sku": "WS-W005",
+    "name": "Cropped Tailored Blazer",
+    "category": "Women",
+    "type": "Jackets & Blazers",
+    "description": "Strong shoulders, a cropped length and a single gold-tone button — the blazer that sharpens every outfit.",
+    "price": 119,
+    "compareAtPrice": 145,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "Ivory"
+    ],
+    "material": "68% polyester, 28% viscose, 4% elastane",
+    "details": [
+      "Regular fit, cropped length",
+      "Padded shoulders",
+      "Single gold-tone button",
+      "Fully lined",
+      "Two flap pockets",
+      "Care: Dry clean only; Cool iron on the reverse side; Hang on a shaped hanger"
+    ],
+    "stock": 12,
+    "featured": true,
+    "imageUrl": "/demo/products/cropped-tailored-blazer.jpg"
+  },
+  {
+    "sku": "WS-W006",
+    "name": "Oversized Trench Coat",
+    "category": "Women",
+    "type": "Jackets & Blazers",
+    "description": "The timeless trench, reimagined with an oversized cut, storm flaps and a removable belt.",
+    "price": 159,
+    "compareAtPrice": null,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "Beige"
+    ],
+    "material": "100% cotton gabardine",
+    "details": [
+      "Oversized fit — size down for a closer fit",
+      "Double-breasted front",
+      "Removable belt",
+      "Storm flap and back yoke",
+      "Length: 110 cm (size S)",
+      "Care: Dry clean only; Cool iron on the reverse side; Hang on a shaped hanger"
+    ],
+    "stock": 10,
+    "featured": false,
+    "imageUrl": "/demo/products/oversized-trench-coat.jpg"
+  },
+  {
+    "sku": "WS-W007",
+    "name": "Silk-Touch Blouse",
+    "category": "Women",
+    "type": "Tops",
+    "description": "A soft, luminous blouse with a relaxed collar and covered buttons — polished for work, beautiful for evenings.",
+    "price": 55,
+    "compareAtPrice": null,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "Ivory"
+    ],
+    "material": "100% polyester satin with a silk-like finish",
+    "details": [
+      "Relaxed fit",
+      "Classic collar",
+      "Covered button placket",
+      "Buttoned cuffs",
+      "Slightly longer back hem",
+      "Care: Hand wash cold or dry clean; Do not wring; Dry flat in the shade; Cool iron on the reverse side"
+    ],
+    "stock": 25,
+    "featured": false,
+    "imageUrl": "/demo/products/silk-touch-blouse.jpg"
+  },
+  {
+    "sku": "WS-W008",
+    "name": "Ribbed Knit Top",
+    "category": "Women",
+    "type": "Tops",
+    "description": "A second-skin rib top with a square neckline. The layering piece you will wear on repeat.",
+    "price": 35,
+    "compareAtPrice": null,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "Black"
+    ],
+    "material": "95% cotton, 5% elastane",
+    "details": [
+      "Slim fit",
+      "Square neckline",
+      "Sleeveless",
+      "Stretch rib fabric",
+      "Care: Machine wash cold (30°C) with similar colours; Do not bleach; Tumble dry low or line dry; Warm iron if needed"
+    ],
+    "stock": 40,
+    "featured": false,
+    "imageUrl": "/demo/products/ribbed-knit-top.jpg"
+  },
+  {
+    "sku": "WS-W009",
+    "name": "Cashmere-Blend Cardigan",
+    "category": "Women",
+    "type": "Knitwear",
+    "description": "Cloud-soft and cosy, with a V-neck and horn-effect buttons. Wear it open or buttoned as a top.",
+    "price": 89,
+    "compareAtPrice": 109,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "Oatmeal"
+    ],
+    "material": "70% wool, 20% polyamide, 10% cashmere",
+    "details": [
+      "Regular fit",
+      "V-neck",
+      "Horn-effect buttons",
+      "Ribbed trims",
+      "Soft brushed finish",
+      "Care: Hand wash cold or dry clean; Dry flat, away from direct heat; Do not tumble dry; Store folded, not hung"
+    ],
+    "stock": 15,
+    "featured": false,
+    "imageUrl": "/demo/products/cashmere-blend-cardigan.jpg"
+  },
+  {
+    "sku": "WS-W010",
+    "name": "Linen Wide-Leg Trousers",
+    "category": "Women",
+    "type": "Trousers & Skirts",
+    "description": "High-rise linen trousers with a fluid wide leg and pressed front crease. Pair with the Ribbed Knit Top.",
+    "price": 59,
+    "compareAtPrice": null,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "Sand"
+    ],
+    "material": "100% linen",
+    "details": [
+      "High rise",
+      "Wide leg",
+      "Pressed front crease",
+      "Side zip",
+      "Inside leg: 78 cm (size S)",
+      "Care: Machine wash 30°C on a gentle cycle; Line dry in the shade; Iron while slightly damp; Do not bleach"
+    ],
+    "stock": 25,
+    "featured": false,
+    "imageUrl": "/demo/products/linen-wide-leg-trousers.jpg"
+  },
+  {
+    "sku": "WS-W011",
+    "name": "Satin Midi Skirt",
+    "category": "Women",
+    "type": "Trousers & Skirts",
+    "description": "A bias-cut satin skirt that moves beautifully, with an elasticated back waist for comfort.",
+    "price": 65,
+    "compareAtPrice": null,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "Champagne"
+    ],
+    "material": "100% viscose satin",
+    "details": [
+      "Bias cut",
+      "Elasticated back waist",
+      "Midi length: 80 cm",
+      "Lined",
+      "Care: Hand wash cold or dry clean; Do not wring; Dry flat in the shade; Cool iron on the reverse side"
+    ],
+    "stock": 22,
+    "featured": false,
+    "imageUrl": "/demo/products/satin-midi-skirt.jpg"
+  },
+  {
+    "sku": "WS-W012",
+    "name": "High-Rise Straight Jeans",
+    "category": "Women",
+    "type": "Denim",
+    "description": "Vintage-inspired straight jeans in rigid cotton denim with a flattering high rise.",
+    "price": 65,
+    "compareAtPrice": null,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "colors": [
+      "Light Blue"
+    ],
+    "material": "100% cotton rigid denim",
+    "details": [
+      "High rise",
+      "Straight leg, ankle length",
+      "Five-pocket styling",
+      "Button fly",
+      "Rigid denim softens with wear",
+      "Care: Wash inside out at 30°C; Wash with dark colours; Line dry to keep the shape; Do not bleach"
+    ],
+    "stock": 28,
+    "featured": false,
+    "imageUrl": "/demo/products/high-rise-straight-jeans.jpg"
+  },
+  {
+    "sku": "WS-T001",
+    "name": "Noir Chronograph",
+    "category": "Watches",
+    "type": "Men's Watches",
+    "description": "A bold, all-black chronograph with a matte finish, luminous hands and a supple Italian leather strap.",
+    "price": 189,
+    "compareAtPrice": 229,
+    "sizes": [],
+    "colors": [
+      "Black / Black leather"
+    ],
+    "material": "316L stainless steel, black IP coating",
+    "details": [
+      "Case: 42 mm, 11 mm thick",
+      "Movement: Japanese quartz chronograph",
+      "Glass: sapphire-coated mineral crystal",
+      "Water resistance: 5 ATM (50 m) — splash and swim proof",
+      "Strap: 22 mm genuine leather, quick-release pins",
+      "Luminous hands and indices",
+      "2-year WEARSO warranty",
+      "Care: Wipe with a soft, dry cloth; Keep away from magnets, perfume and extreme heat; Leather straps: avoid water; Have the watch serviced every 3–5 years"
+    ],
+    "stock": 10,
+    "featured": true,
+    "imageUrl": "/demo/products/noir-chronograph.jpg"
+  },
+  {
+    "sku": "WS-T002",
+    "name": "Heritage Gold Automatic",
+    "category": "Watches",
+    "type": "Men's Watches",
+    "description": "Mechanical heritage in gold: a self-winding automatic with an exhibition case back that shows the movement at work.",
+    "price": 249,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Gold / Champagne dial"
+    ],
+    "material": "Gold-tone 316L stainless steel",
+    "details": [
+      "Case: 40 mm, 12 mm thick",
+      "Movement: automatic (self-winding), 40-hour power reserve",
+      "Glass: sapphire crystal",
+      "Exhibition case back",
+      "Water resistance: 5 ATM (50 m)",
+      "Strap: 20 mm brown leather",
+      "2-year WEARSO warranty",
+      "Care: Wipe with a soft, dry cloth; Keep away from magnets, perfume and extreme heat; Leather straps: avoid water; Have the watch serviced every 3–5 years"
+    ],
+    "stock": 6,
+    "featured": true,
+    "imageUrl": "/demo/products/heritage-gold-automatic.jpg"
+  },
+  {
+    "sku": "WS-T003",
+    "name": "Diver 200 Steel",
+    "category": "Watches",
+    "type": "Men's Watches",
+    "description": "A rugged dive watch with a unidirectional ceramic bezel, screw-down crown and 200 m water resistance.",
+    "price": 219,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Steel / Blue dial"
+    ],
+    "material": "316L stainless steel",
+    "details": [
+      "Case: 41 mm, 12.5 mm thick",
+      "Movement: Japanese automatic",
+      "Glass: sapphire crystal",
+      "Unidirectional ceramic bezel",
+      "Screw-down crown",
+      "Water resistance: 20 ATM (200 m)",
+      "Bracelet: steel with fold-over clasp",
+      "2-year WEARSO warranty",
+      "Care: Wipe with a soft, dry cloth; Keep away from magnets, perfume and extreme heat; Leather straps: avoid water; Have the watch serviced every 3–5 years"
+    ],
+    "stock": 8,
+    "featured": false,
+    "imageUrl": "/demo/products/diver-200-steel.jpg"
+  },
+  {
+    "sku": "WS-T004",
+    "name": "Minimalist Mesh Watch",
+    "category": "Watches",
+    "type": "Unisex Watches",
+    "description": "Ultra-slim and quietly elegant, with a clean dial and an adjustable steel mesh strap.",
+    "price": 129,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Silver / White dial"
+    ],
+    "material": "316L stainless steel",
+    "details": [
+      "Case: 38 mm, 7 mm thick",
+      "Movement: Japanese quartz",
+      "Glass: mineral crystal",
+      "Water resistance: 3 ATM (30 m) — splash proof",
+      "Strap: stainless steel mesh, adjustable slide clasp",
+      "2-year WEARSO warranty",
+      "Care: Wipe with a soft, dry cloth; Keep away from magnets, perfume and extreme heat; Leather straps: avoid water; Have the watch serviced every 3–5 years"
+    ],
+    "stock": 14,
+    "featured": false,
+    "imageUrl": "/demo/products/minimalist-mesh-watch.jpg"
+  },
+  {
+    "sku": "WS-T005",
+    "name": "Rosé Petite Watch",
+    "category": "Watches",
+    "type": "Women's Watches",
+    "description": "Delicate and luminous: a petite rose-gold case with a mother-of-pearl dial on a slim link bracelet.",
+    "price": 139,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Rose gold / Mother-of-pearl dial"
+    ],
+    "material": "Rose-gold tone 316L stainless steel",
+    "details": [
+      "Case: 32 mm, 7.5 mm thick",
+      "Movement: Japanese quartz",
+      "Glass: mineral crystal",
+      "Mother-of-pearl dial",
+      "Water resistance: 3 ATM (30 m)",
+      "Bracelet: link bracelet with butterfly clasp (links removable)",
+      "2-year WEARSO warranty",
+      "Care: Wipe with a soft, dry cloth; Keep away from magnets, perfume and extreme heat; Leather straps: avoid water; Have the watch serviced every 3–5 years"
+    ],
+    "stock": 12,
+    "featured": true,
+    "imageUrl": "/demo/products/rose-petite-watch.jpg"
+  },
+  {
+    "sku": "WS-T006",
+    "name": "Classic Leather Dress Watch",
+    "category": "Watches",
+    "type": "Women's Watches",
+    "description": "Timeless proportions with a crisp white dial and a black croc-embossed leather strap.",
+    "price": 119,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Gold / Black leather"
+    ],
+    "material": "Gold-tone 316L stainless steel",
+    "details": [
+      "Case: 34 mm, 7 mm thick",
+      "Movement: Japanese quartz",
+      "Glass: mineral crystal",
+      "Water resistance: 3 ATM (30 m)",
+      "Strap: 16 mm croc-embossed leather",
+      "2-year WEARSO warranty",
+      "Care: Wipe with a soft, dry cloth; Keep away from magnets, perfume and extreme heat; Leather straps: avoid water; Have the watch serviced every 3–5 years"
+    ],
+    "stock": 12,
+    "featured": false,
+    "imageUrl": "/demo/products/classic-leather-dress-watch.jpg"
+  },
+  {
+    "sku": "WS-T007",
+    "name": "Gold Bracelet Watch",
+    "category": "Watches",
+    "type": "Women's Watches",
+    "description": "A jewellery-inspired watch with a sunray champagne dial and a polished gold bracelet.",
+    "price": 159,
+    "compareAtPrice": 189,
+    "sizes": [],
+    "colors": [
+      "Gold / Champagne dial"
+    ],
+    "material": "Gold-tone 316L stainless steel",
+    "details": [
+      "Case: 30 mm, 7 mm thick",
+      "Movement: Japanese quartz",
+      "Glass: mineral crystal",
+      "Sunray champagne dial with crystal markers",
+      "Water resistance: 3 ATM (30 m)",
+      "Bracelet: polished link bracelet with hidden clasp",
+      "2-year WEARSO warranty",
+      "Care: Wipe with a soft, dry cloth; Keep away from magnets, perfume and extreme heat; Leather straps: avoid water; Have the watch serviced every 3–5 years"
+    ],
+    "stock": 9,
+    "featured": false,
+    "imageUrl": "/demo/products/gold-bracelet-watch.jpg"
+  },
+  {
+    "sku": "WS-A001",
+    "name": "Leather Tote Bag",
+    "category": "Accessories",
+    "type": "Bags",
+    "description": "Roomy and structured, our tote fits a 13\" laptop and everything else your day needs.",
+    "price": 129,
+    "compareAtPrice": 159,
+    "sizes": [],
+    "colors": [
+      "Cognac"
+    ],
+    "material": "Pebbled cowhide leather",
+    "details": [
+      "Dimensions: 38 × 30 × 14 cm",
+      "Handle drop: 24 cm",
+      "Magnetic closure",
+      "Inner zip pocket and two slip pockets",
+      "Fits a 13\" laptop",
+      "Dust bag included",
+      "Care: Wipe with a soft, dry cloth; Condition the leather every few months; Keep away from water and direct sunlight; Store in the dust bag provided"
+    ],
+    "stock": 9,
+    "featured": true,
+    "imageUrl": "/demo/products/leather-tote-bag.jpg"
+  },
+  {
+    "sku": "WS-A002",
+    "name": "Mini Crossbody Bag",
+    "category": "Accessories",
+    "type": "Bags",
+    "description": "A compact crossbody with a gold-tone turn lock and an adjustable strap — just right for phone, cards and keys.",
+    "price": 89,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Black"
+    ],
+    "material": "Smooth cowhide leather",
+    "details": [
+      "Dimensions: 20 × 14 × 6 cm",
+      "Adjustable strap: 105–125 cm",
+      "Turn-lock closure",
+      "Card slot inside",
+      "Dust bag included",
+      "Care: Wipe with a soft, dry cloth; Condition the leather every few months; Keep away from water and direct sunlight; Store in the dust bag provided"
+    ],
+    "stock": 14,
+    "featured": false,
+    "imageUrl": "/demo/products/mini-crossbody-bag.jpg"
+  },
+  {
+    "sku": "WS-A003",
+    "name": "Leather Weekender Bag",
+    "category": "Accessories",
+    "type": "Bags",
+    "description": "Built for getaways: a spacious weekender with a detachable shoulder strap and a separate shoe compartment.",
+    "price": 189,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Dark Brown"
+    ],
+    "material": "Full-grain cowhide leather, cotton lining",
+    "details": [
+      "Dimensions: 52 × 28 × 26 cm (approx. 38 L)",
+      "Detachable shoulder strap",
+      "Separate shoe compartment",
+      "Metal feet to protect the base",
+      "Fits airline cabin size limits",
+      "Care: Wipe with a soft, dry cloth; Condition the leather every few months; Keep away from water and direct sunlight; Store in the dust bag provided"
+    ],
+    "stock": 6,
+    "featured": false,
+    "imageUrl": "/demo/products/leather-weekender-bag.jpg"
+  },
+  {
+    "sku": "WS-A004",
+    "name": "Bifold Leather Wallet",
+    "category": "Accessories",
+    "type": "Small Leather Goods",
+    "description": "A slim bifold that holds everything without the bulk, with RFID-blocking protection.",
+    "price": 45,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Black"
+    ],
+    "material": "Full-grain cowhide leather",
+    "details": [
+      "Dimensions: 11 × 9 cm closed",
+      "8 card slots",
+      "2 note compartments",
+      "RFID-blocking lining",
+      "Gift box included",
+      "Care: Wipe with a soft, dry cloth; Condition the leather every few months; Keep away from water and direct sunlight; Store in the dust bag provided"
+    ],
+    "stock": 35,
+    "featured": false,
+    "imageUrl": "/demo/products/bifold-leather-wallet.jpg"
+  },
+  {
+    "sku": "WS-A005",
+    "name": "Leather Card Holder",
+    "category": "Accessories",
+    "type": "Small Leather Goods",
+    "description": "Minimal and slim: four card slots and a centre pocket for folded notes.",
+    "price": 29,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Cognac"
+    ],
+    "material": "Full-grain cowhide leather",
+    "details": [
+      "Dimensions: 10 × 7 cm",
+      "4 card slots + centre pocket",
+      "Embossed WEARSO logo",
+      "Gift box included",
+      "Care: Wipe with a soft, dry cloth; Condition the leather every few months; Keep away from water and direct sunlight; Store in the dust bag provided"
+    ],
+    "stock": 50,
+    "featured": false,
+    "imageUrl": "/demo/products/leather-card-holder.jpg"
+  },
+  {
+    "sku": "WS-A006",
+    "name": "Signature Leather Belt",
+    "category": "Accessories",
+    "type": "Belts",
+    "description": "A smooth leather belt with a brushed gold-tone buckle. Dressy enough for tailoring, easy with denim.",
+    "price": 39,
+    "compareAtPrice": null,
+    "sizes": [
+      "85",
+      "90",
+      "95",
+      "100",
+      "105"
+    ],
+    "colors": [
+      "Black"
+    ],
+    "material": "Smooth Italian cowhide leather",
+    "details": [
+      "Width: 3.5 cm",
+      "Brushed gold-tone metal buckle",
+      "Belt size = length in cm to the middle hole",
+      "Choose 10 cm more than your trouser waist in cm",
+      "Care: Wipe with a soft, dry cloth; Condition the leather every few months; Keep away from water and direct sunlight; Store in the dust bag provided"
+    ],
+    "stock": 30,
+    "featured": false,
+    "imageUrl": "/demo/products/signature-leather-belt.jpg"
+  },
+  {
+    "sku": "WS-A007",
+    "name": "Reversible Leather Belt",
+    "category": "Accessories",
+    "type": "Belts",
+    "description": "Two belts in one: black on one side, brown on the other, with a rotating silver-tone buckle.",
+    "price": 49,
+    "compareAtPrice": null,
+    "sizes": [
+      "85",
+      "90",
+      "95",
+      "100",
+      "105"
+    ],
+    "colors": [
+      "Black / Brown"
+    ],
+    "material": "Cowhide leather",
+    "details": [
+      "Width: 3.5 cm",
+      "Reversible black / brown",
+      "Rotating silver-tone buckle",
+      "Gift box included",
+      "Care: Wipe with a soft, dry cloth; Condition the leather every few months; Keep away from water and direct sunlight; Store in the dust bag provided"
+    ],
+    "stock": 20,
+    "featured": false,
+    "imageUrl": "/demo/products/reversible-leather-belt.jpg"
+  },
+  {
+    "sku": "WS-A008",
+    "name": "Classic Aviator Sunglasses",
+    "category": "Accessories",
+    "type": "Sunglasses",
+    "description": "The iconic aviator in a lightweight gold metal frame with polarized lenses that cut glare.",
+    "price": 49,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Gold / Green lenses"
+    ],
+    "material": "Metal frame, polarized lenses",
+    "details": [
+      "Polarized lenses",
+      "100% UV400 protection",
+      "Lens width: 58 mm · Bridge: 14 mm · Temple: 140 mm",
+      "Adjustable nose pads",
+      "Case and microfibre cloth included",
+      "Care: Clean lenses with the microfibre cloth; Store in the case when not in use; Do not leave in a hot car"
+    ],
+    "stock": 30,
+    "featured": true,
+    "imageUrl": "/demo/products/classic-aviator-sunglasses.jpg"
+  },
+  {
+    "sku": "WS-A009",
+    "name": "Acetate Square Sunglasses",
+    "category": "Accessories",
+    "type": "Sunglasses",
+    "description": "Bold square frames in hand-polished acetate with gradient lenses — a confident everyday style.",
+    "price": 55,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Tortoise / Brown lenses"
+    ],
+    "material": "Hand-polished acetate frame",
+    "details": [
+      "Gradient lenses",
+      "100% UV400 protection",
+      "Lens width: 52 mm · Bridge: 20 mm · Temple: 145 mm",
+      "Metal core hinges",
+      "Case and microfibre cloth included",
+      "Care: Clean lenses with the microfibre cloth; Store in the case when not in use; Do not leave in a hot car"
+    ],
+    "stock": 25,
+    "featured": false,
+    "imageUrl": "/demo/products/acetate-square-sunglasses.jpg"
+  },
+  {
+    "sku": "WS-A010",
+    "name": "Silk Square Scarf",
+    "category": "Accessories",
+    "type": "Scarves",
+    "description": "A pure silk twill scarf with hand-rolled edges and our gold monogram print. Wear it at the neck, in the hair or on a bag.",
+    "price": 35,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Navy / Gold print"
+    ],
+    "material": "100% silk twill",
+    "details": [
+      "Size: 70 × 70 cm",
+      "Hand-rolled edges",
+      "WEARSO monogram print",
+      "Presented in a gift box",
+      "Care: Hand wash cold or dry clean; Do not wring; Dry flat in the shade; Cool iron on the reverse side"
+    ],
+    "stock": 25,
+    "featured": false,
+    "imageUrl": "/demo/products/silk-square-scarf.jpg"
+  },
+  {
+    "sku": "WS-A011",
+    "name": "Gold Chain Bracelet",
+    "category": "Accessories",
+    "type": "Jewellery",
+    "description": "A polished curb-chain bracelet that is waterproof-friendly and will not tarnish easily — stack it with your watch.",
+    "price": 39,
+    "compareAtPrice": null,
+    "sizes": [],
+    "colors": [
+      "Gold"
+    ],
+    "material": "18k gold-plated stainless steel",
+    "details": [
+      "Length: 17 cm + 3 cm extender",
+      "Chain width: 5 mm",
+      "Lobster clasp",
+      "Hypoallergenic, nickel-free",
+      "Pouch included",
+      "Care: Avoid contact with perfume, water and lotions; Wipe with a soft cloth after wearing; Store in the pouch provided"
+    ],
+    "stock": 40,
+    "featured": false,
+    "imageUrl": "/demo/products/gold-chain-bracelet.jpg"
+  }
+]

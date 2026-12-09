@@ -1,0 +1,174 @@
+# Wasla وصلة — AI sales assistant for WhatsApp
+
+Wasla answers a store's customers on WhatsApp in Arabic and English. It recommends products from the real catalog, sends product photos, takes complete orders, and hands tricky chats to the team. Store owners run everything from a web dashboard: live inbox, orders, products, store policies and settings.
+
+![Overview dashboard](docs/screenshots/overview.png)
+
+## What it does
+
+**For customers (on WhatsApp)**
+- Chat in any language or dialect (Egyptian, Gulf or formal Arabic, English, Franco-Arabic). The assistant replies in the same one.
+- Ask for products in their own words, like *"a black evening dress in M under $100"*. The assistant searches the catalog and sends photos with prices.
+- Order inside the chat: size, colour, quantity, delivery address, a clear summary with delivery fee and total, then confirmation.
+- Ask "where is my order?", cancel an order, or ask about returns, delivery and payment.
+- Ask for a person at any time.
+
+**For the store team (dashboard)**
+- **Live inbox**: every conversation in real time. Take over from the AI with one click, reply manually, hand back to the AI, add private notes.
+- **Orders**: confirm, ship, deliver or cancel. The customer gets a WhatsApp message at each step (Arabic or English, matching the customer). Cancelling puts the stock back. CSV export.
+- **Products**: add and edit with photo upload, hide items from the AI, low-stock filter. Import from **CSV/Excel, Shopify, WooCommerce or a WEARSO store** (my e-commerce project).
+- **Knowledge**: store policies and FAQ the assistant answers from. It never invents a policy; if something isn't written, it hands the chat to the team.
+- **Try the assistant**: a WhatsApp-style simulator to test everything without a phone number.
+- **Overview**: revenue, orders, conversion, best sellers, AI reply time, and how many chats the AI handled alone.
+- **Settings**: store facts (currency, delivery fee, free-delivery threshold, delivery time, payment), assistant name, tone, language and extra instructions, AI provider and model, WhatsApp connection, team accounts with owner/agent roles.
+
+## Screenshots
+
+| Live inbox | Order details |
+|---|---|
+| ![Inbox](docs/screenshots/inbox.png) | ![Order](docs/screenshots/order.png) |
+| **Products** | **Import products** |
+| ![Products](docs/screenshots/products.png) | ![Import](docs/screenshots/import.png) |
+| **Knowledge base** | **AI settings** |
+| ![Knowledge](docs/screenshots/knowledge.png) | ![AI settings](docs/screenshots/settings-ai.png) |
+| **WhatsApp connection** | **Landing page** |
+| ![WhatsApp settings](docs/screenshots/settings-whatsapp.png) | ![Landing](docs/screenshots/landing.png) |
+
+## How it works
+
+```mermaid
+flowchart LR
+  C[Customer on WhatsApp] -->|message| M[Meta WhatsApp Cloud API]
+  M -->|signed webhook| W[/api/webhook/whatsapp/]
+  W --> DB[(Database)]
+  W -->|after 200 OK| A[Assistant]
+  A -->|system prompt + history + tools| L[Claude / OpenAI / Gemini]
+  L -->|tool calls| T[Store tools]
+  T --> DB
+  A -->|photos + reply| M --> C
+  D[Dashboard] <--> DB
+```
+
+1. Meta sends each customer message to the webhook. The request signature (`X-Hub-Signature-256`) is checked with the app secret, duplicates are ignored, and the customer sees blue ticks and "typing…".
+2. The assistant loads the conversation history, the store facts and policies, and calls the chosen AI model with **8 tools**:
+   `search_products`, `get_product_details`, `send_product_photos`, `quote_order`, `create_order`, `get_my_orders`, `cancel_order`, `handoff_to_human`.
+3. Every price, size and stock number comes from the database through these tools. Orders are validated on the server (sizes, colours, stock) and stock is reserved in a transaction, so two customers can't buy the last item.
+4. If the AI fails (bad key, quota, outage) or declines, the customer gets a polite "a team member will reply" message and the chat moves to the team. A customer is never left without an answer.
+
+## Tech stack
+
+| | |
+|---|---|
+| App | Next.js 16 (App Router, Server Actions), React 19, TypeScript |
+| UI | Tailwind CSS 4, Lucide icons, Recharts |
+| Database | SQLite locally, [Turso](https://turso.tech) (libSQL) in production, Drizzle ORM with migrations |
+| AI | Anthropic SDK (Claude), OpenAI SDK, Google GenAI SDK, behind one provider interface |
+| WhatsApp | Meta WhatsApp Cloud API (official) |
+| Auth | Email + password (bcrypt), signed HTTP-only session cookie (JWT), owner/agent roles |
+| Tests | Vitest: store logic, AI tools, the full assistant loop with a scripted fake model, webhook parsing and signatures, CSV import |
+
+## Getting started
+
+Requirements: Node.js 20 or newer.
+
+```bash
+git clone <this repo>
+cd wasla
+npm install
+cp .env.example .env        # then set APP_SECRET (see the comment in the file)
+npm run setup               # creates the database and the demo store
+npm run dev
+```
+
+Open http://localhost:3000 and sign in with **demo@wasla.app / demo1234** (or the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `.env`).
+
+The demo store is **WEARSO**: 41 clothing, watch and accessory products with photos, store policies, and 30 days of example conversations and orders.
+
+### Connect an AI provider
+
+Go to **Settings → AI assistant**, choose a provider, paste your API key, press **Test connection**, then **Save**.
+
+| Provider | Get a key | Notes |
+|---|---|---|
+| Claude (default) | console.anthropic.com | Default model `claude-opus-5-5`. Best at following store rules and Arabic dialects. |
+| Google Gemini | aistudio.google.com/apikey | Has a free tier, good for trying things out. |
+| OpenAI | platform.openai.com/api-keys | |
+
+The **↻** button next to the model field lists the models your key can use. Keys are encrypted (AES-256-GCM) before being saved. Keys set as environment variables take priority.
+
+Then open **Try the assistant** and chat as a customer.
+
+### Connect WhatsApp
+
+1. In [Meta for Developers](https://developers.facebook.com), create an app of type **Business** and add the **WhatsApp** product.
+2. From **WhatsApp → API Setup**, copy the **Phone number ID**. Create a **permanent access token** (Business settings → System users → Generate token with `whatsapp_business_messaging` and `whatsapp_business_management`). From **App settings → Basic**, copy the **App secret**.
+3. In Wasla, open **Settings → WhatsApp**, paste these values, generate a verify token and save.
+4. Back in Meta (**WhatsApp → Configuration → Webhook**), paste the **Callback URL** and **Verify token** shown in Wasla, then subscribe to the **messages** field.
+5. Send a message to your number.
+
+Meta needs a public HTTPS address, so this step works once the app is online (or through a tunnel such as Cloudflare Tunnel). Set `PUBLIC_URL` so WhatsApp can load product photos.
+
+Good to know: replies to customers who message you first are free. WhatsApp only allows normal messages within 24 hours of the customer's last message; after that the inbox shows the reply as not delivered.
+
+## Deploying
+
+Any Node.js host works (Railway, Render, Fly.io, a VPS). Vercel works with a Turso database.
+
+1. Create a database: `turso db create wasla` and set `DATABASE_URL` + `DATABASE_AUTH_TOKEN`.
+2. Set `APP_SECRET`, `PUBLIC_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
+3. Build: `npm run setup && npm run build`, start: `npm start`.
+
+Uploaded product photos are saved in `data/uploads`; on hosts without a persistent disk, use photo URLs instead.
+
+**Public demo mode:** set `DEMO_MODE=true` to show the demo login on the sign-in page and make API keys, WhatsApp settings and team accounts read-only for visitors.
+
+## Project structure
+
+```
+src/
+  app/
+    api/webhook/whatsapp/   WhatsApp webhook (verify + receive, signature check)
+    api/conversations/      inbox API (list, messages, take over, reply)
+    api/simulator/          test chats
+    dashboard/              overview, inbox, orders, products, customers, knowledge, simulator, settings
+    login/                  sign in / out
+  lib/
+    agent.ts                runs the assistant for a conversation (one run at a time per chat)
+    ai/                     provider interface + Claude, OpenAI and Gemini adapters, tools, system prompt
+    store.ts                catalog search, pricing, orders, stock
+    whatsapp.ts             Cloud API client, webhook parsing, signature verification
+    messaging.ts            saving and delivering messages (24-hour window aware)
+    notifications.ts        order status messages to customers
+    importers.ts            CSV, Shopify, WooCommerce and WEARSO importers
+    settings.ts, crypto.ts  settings and encrypted secrets
+  db/schema.ts              database tables
+scripts/                    migrate, seed, screenshots
+tests/                      Vitest tests
+```
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the app in development |
+| `npm run setup` | Create or update the database and load the demo store |
+| `npm run db:seed -- --reset` | Wipe the database and reload the demo store |
+| `npm test` | Run the tests |
+| `npm run lint` / `npm run typecheck` | Lint and type-check |
+| `npm run screenshots` | Re-take the README screenshots (needs Chrome or Edge and a running app) |
+
+## Security
+
+- WhatsApp webhooks are rejected unless the HMAC signature matches the app secret.
+- API keys and WhatsApp tokens are encrypted at rest; the dashboard only ever shows the last 4 characters.
+- Passwords are hashed with bcrypt; login is rate-limited; sessions are HTTP-only cookies checked against the database on every request.
+- All dashboard actions check the session on the server, and every form input is validated with Zod.
+- The assistant's tools can only read and change the current customer's own orders.
+
+## Credits
+
+Demo product photos are from [Unsplash](https://unsplash.com/license) (see `public/demo/products/CREDITS.txt`).
+
+## License
+
+MIT
