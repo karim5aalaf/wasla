@@ -78,7 +78,7 @@ flowchart LR
 Requirements: Node.js 20 or newer.
 
 ```bash
-git clone <this repo>
+git clone https://github.com/karim5aalaf/wasla.git
 cd wasla
 npm install
 cp .env.example .env        # then set APP_SECRET (see the comment in the file)
