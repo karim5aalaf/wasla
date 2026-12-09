@@ -23,6 +23,8 @@ export interface AiSettings {
   enabled: boolean;
   provider: AiProvider;
   models: Record<AiProvider, string>;
+  /** Used automatically when the main model is rate-limited or unavailable. Empty = none. */
+  backupModels: Record<AiProvider, string>;
   assistantName: string;
   tone: "friendly" | "professional" | "playful";
   language: "auto" | "ar" | "en";
@@ -52,7 +54,13 @@ const SECRET_ENV: Record<SecretName, string> = {
 export const DEFAULT_MODELS: Record<AiProvider, string> = {
   claude: "claude-opus-5-5",
   openai: "gpt-5-mini",
-  gemini: "gemini-2.5-flash",
+  gemini: "gemini-3.5-flash-lite",
+};
+
+export const DEFAULT_BACKUP_MODELS: Record<AiProvider, string> = {
+  claude: "claude-sonnet-5-5",
+  openai: "",
+  gemini: "gemini-3.1-flash-lite",
 };
 
 export const defaults = {
@@ -74,6 +82,7 @@ export const defaults = {
     enabled: true,
     provider: "claude",
     models: { ...DEFAULT_MODELS },
+    backupModels: { ...DEFAULT_BACKUP_MODELS },
     assistantName: "Salma",
     tone: "friendly",
     language: "auto",
@@ -99,7 +108,10 @@ export async function getSettings<K extends keyof SettingsMap>(key: K): Promise<
   try {
     const saved = JSON.parse(row.value);
     const merged = { ...base, ...saved };
-    if (key === "ai") (merged as AiSettings).models = { ...DEFAULT_MODELS, ...(saved.models ?? {}) };
+    if (key === "ai") {
+      (merged as AiSettings).models = { ...DEFAULT_MODELS, ...(saved.models ?? {}) };
+      (merged as AiSettings).backupModels = { ...DEFAULT_BACKUP_MODELS, ...(saved.backupModels ?? {}) };
+    }
     return merged;
   } catch {
     return structuredClone(base);

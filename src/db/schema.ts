@@ -90,6 +90,8 @@ export const conversations = sqliteTable(
     lastMessageAt: integer("last_message_at", { mode: "timestamp_ms" }).notNull().default(now),
     lastCustomerMessageAt: integer("last_customer_message_at", { mode: "timestamp_ms" }),
     lastMessagePreview: text("last_message_preview").notNull().default(""),
+    /** Basket the assistant last quoted and that is not ordered yet (JSON). */
+    draft: text("draft", { mode: "json" }).$type<DraftBasket | null>(),
     ...timestamps,
   },
   (t) => [
@@ -99,6 +101,12 @@ export const conversations = sqliteTable(
 );
 
 export type MessageRole = "customer" | "ai" | "agent" | "system";
+
+export interface DraftBasket {
+  items: { sku: string; name: string; size: string | null; color: string | null; quantity: number }[];
+  total: string;
+  quotedAt: number;
+}
 
 export const messages = sqliteTable(
   "messages",

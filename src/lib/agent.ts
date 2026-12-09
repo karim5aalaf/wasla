@@ -3,6 +3,7 @@ import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { buildContext, buildSystemPrompt } from "./ai/prompt";
 import { providerKey, providers } from "./ai";
+import { checkReply, toWhatsApp } from "./ai/guard";
 import { makeExecutor, toolSpecs, type ToolContext } from "./ai/tools";
 import { ProviderError, type ChatTurn } from "./ai/types";
 import { addSystemNote, deliver } from "./messaging";
@@ -71,7 +72,8 @@ async function runOnce(conversationId: number) {
   const lastCustomerText = turns.at(-1)!.text;
   const lang = /[؀-ۿ]/.test(lastCustomerText) ? "ar" : "en";
   const apiKey = await getSecret(providerKey[ai.provider]);
-  const model = ai.models[ai.provider];
+  let model = ai.models[ai.provider];
+  const backup = ai.backupModels[ai.provider]?.trim();
 
   const handOff = async (reason: string, note: string) => {
     await db
@@ -93,17 +95,34 @@ async function runOnce(conversationId: number) {
     listCategories(),
   ]);
 
-  const started = Date.now();
-  try {
-    const result = await providers[ai.provider].run({
+  const system = buildSystemPrompt({ store, ai, knowledge, categories });
+  const hadPendingBasket = !!conversation.draft;
+  let started = Date.now();
+  const call = (correction?: string) =>
+    providers[ai.provider].run({
       apiKey,
       model,
-      system: buildSystemPrompt({ store, ai, knowledge, categories }),
-      context: buildContext({ customer, store, channel: conversation.channel }),
+      system,
+      context: buildContext({ customer, store, channel: conversation.channel, draft: conversation.draft }) + (correction ? `\n\n${correction}` : ""),
       history: turns,
       tools: toolSpecs,
       execute: makeExecutor(ctx),
     });
+  const attempt = async (correction?: string) => {
+    started = Date.now();
+    let result;
+    try {
+      result = await call(correction);
+    } catch (err) {
+      // Main model busy or over its limit: switch to the backup model once
+      const transient = err instanceof ProviderError && (err.kind === "rate_limit" || err.kind === "unavailable");
+      if (!transient || !backup || backup === model) throw err;
+      await db.insert(schema.aiRuns).values({ conversationId, provider: ai.provider, model, latencyMs: Date.now() - started, error: err.message });
+      await addSystemNote(conversationId, `↪️ ${model} is busy (${err.message}). Using the backup model ${backup}.`);
+      model = backup;
+      started = Date.now();
+      result = await call(correction);
+    }
     await db.insert(schema.aiRuns).values({
       conversationId,
       provider: ai.provider,
@@ -114,10 +133,31 @@ async function runOnce(conversationId: number) {
       latencyMs: Date.now() - started,
       error: result.refused ? "refused" : null,
     });
+    return result;
+  };
+  const verdict = async (text: string) => {
+    const known = await db.query.orders.findMany({ where: eq(schema.orders.customerId, customer.id), columns: { number: true } });
+    return checkReply({ text, createdOrders: ctx.createdOrders, knownOrderNumbers: known.map((o) => o.number), hadPendingBasket });
+  };
 
+  try {
+    let result = await attempt();
     if (result.refused) {
       await handOff("AI declined to answer", "The AI declined to answer this message. Please take over.");
       return;
+    }
+
+    // Never let the assistant claim an order that wasn't created
+    let check = await verdict(result.text);
+    if (!check.ok) {
+      result = await attempt(
+        `# CORRECTION\nYour previous draft reply ${check.reason}. No order exists unless create_order succeeds. If the customer has clearly confirmed the basket, call create_order now and only use the number it returns. If they haven't confirmed, ask them to confirm instead of saying the order is placed.`,
+      );
+      check = result.refused ? { ok: false, reason: "declined" } : await verdict(result.text);
+      if (!check.ok) {
+        await handOff("AI reply blocked", `🛡️ A reply was blocked because it ${check.reason}. Please check the customer's order and reply yourself.`);
+        return;
+      }
     }
 
     // If the owner took over while the AI was thinking, don't send anything.
@@ -130,7 +170,7 @@ async function runOnce(conversationId: number) {
     if (agentReply) return;
 
     for (const photo of ctx.photos) await deliver(fresh, customer.phone, "ai", { imageUrl: photo.imageUrl, text: photo.caption });
-    const text = result.text || (ctx.handoff ? FALLBACK_REPLY[lang] : "");
+    const text = toWhatsApp(result.text) || (ctx.handoff ? FALLBACK_REPLY[lang] : "");
     if (text) await deliver(fresh, customer.phone, "ai", { text });
 
     for (const n of ctx.createdOrders) await addSystemNote(conversationId, `🛒 New order #${n} placed by the assistant.`);

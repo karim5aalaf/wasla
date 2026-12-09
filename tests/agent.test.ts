@@ -93,6 +93,53 @@ describe("assistant conversation flow", () => {
     expect(fake.inputs[1].history.map((h) => h.role)).toEqual(["user", "assistant", "user"]);
   });
 
+  it("blocks a made-up order confirmation and makes the AI really place the order", async () => {
+    let call = 0;
+    const fake = scripted([
+      async (i) => {
+        await i.execute("quote_order", { items: [{ sku: "A-BELT", size: "90", quantity: 1 }] });
+        return "Total $42. Shall I confirm?";
+      },
+      async () => {
+        call++;
+        return "تم تأكيد طلبك بنجاح! رقم الطلب: #1010"; // invented, no tool call
+      },
+      async (i) => {
+        call++;
+        expect(i.context).toContain("CORRECTION");
+        expect(i.context).toContain("NOT ordered yet"); // the quoted basket is shown to the model
+        const out = JSON.parse(
+          await i.execute("create_order", { items: [{ sku: "A-BELT", size: "90", quantity: 1 }], customer_name: "Sara", address: "2 Nile St, floor 3", city: "Cairo" }),
+        );
+        return `تم ✅ رقم طلبك #${out.order_number}`;
+      },
+    ]);
+    ctx.ai.providers.claude = fake;
+    await say("201555000006", "I want the belt in 90");
+    const r = await say("201555000006", "أكد");
+    expect(call).toBe(2);
+    const replies = r.msgs.filter((m) => m.role === "ai").map((m) => m.body);
+    expect(replies.some((b) => b.includes("#1010"))).toBe(false);
+    expect(replies.at(-1)).toMatch(/#10\d\d/);
+    expect(r.conv.mode).toBe("ai");
+  });
+
+  it("hands off instead of sending a made-up order if the AI insists", async () => {
+    ctx.ai.providers.claude = scripted([
+      async (i) => {
+        await i.execute("quote_order", { items: [{ sku: "A-BELT", size: "95", quantity: 1 }] });
+        return "Total $42. Confirm?";
+      },
+      async () => "Your order #9999 has been placed!",
+    ]);
+    await say("201555000007", "belt 95 please");
+    const r = await say("201555000007", "yes");
+    // Nothing the customer sees mentions the invented order (the team note may name it)
+    expect(r.msgs.some((m) => m.role !== "system" && m.body.includes("#9999"))).toBe(false);
+    expect(r.conv.mode).toBe("human");
+    expect(r.msgs.some((m) => m.role === "system" && /blocked/.test(m.body))).toBe(true);
+  });
+
   it("hands the chat to the team and then stays quiet", async () => {
     const fake = scripted([
       async (i) => {
@@ -107,6 +154,26 @@ describe("assistant conversation flow", () => {
 
     await say("201555000002", "hello??");
     expect(fake.inputs).toHaveLength(1); // the AI was not called again
+  });
+
+  it("switches to the backup model when the main one is over its limit", async () => {
+    const { ProviderError } = await import("@/lib/ai/types");
+    const used: string[] = [];
+    ctx.ai.providers.claude = {
+      async run(input) {
+        used.push(input.model);
+        if (input.model === "claude-opus-5-5") throw new ProviderError("limit", "rate_limit");
+        return { text: "Hello from the backup!", inputTokens: 1, outputTokens: 1, toolCalls: [] };
+      },
+      async listModels() {
+        return [];
+      },
+    };
+    const r = await say("201555000008", "Hi");
+    expect(used).toEqual(["claude-opus-5-5", "claude-sonnet-5-5"]);
+    expect(r.conv.mode).toBe("ai");
+    expect(r.msgs.at(-1)!.body).toBe("Hello from the backup!");
+    expect(r.msgs.some((m) => m.role === "system" && /backup model/.test(m.body))).toBe(true);
   });
 
   it("falls back politely and hands off when the AI fails", async () => {

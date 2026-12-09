@@ -355,6 +355,18 @@ function AiTab({ initial, secrets, demo }: { initial: AiSettings; secrets: Secre
             <datalist id="model-list">{models?.map((m) => <option key={m} value={m} />)}</datalist>
             <p className="hint">{models ? `${models.length} models available. Click the field to pick one.` : "Save your key, then press ↻ to list the models it can use."}</p>
           </div>
+          <div className="sm:col-start-2">
+            <label className="label" htmlFor="a-backup">Backup model (optional)</label>
+            <input
+              id="a-backup"
+              list="model-list"
+              className="input font-mono"
+              placeholder="None"
+              value={s.backupModels[s.provider]}
+              onChange={(e) => set("backupModels", { ...s.backupModels, [s.provider]: e.target.value })}
+            />
+            <p className="hint">Used automatically when the main model is busy or over its limit, so customers still get an answer.</p>
+          </div>
         </div>
 
         <div className="mt-4">

@@ -5,17 +5,19 @@ import * as schema from "./schema";
 
 type DB = LibSQLDatabase<typeof schema> & { $client: Client };
 
-const globalForDb = globalThis as unknown as { __waslaDb?: DB };
+const globalForDb = globalThis as unknown as { __waslaClient?: Client };
 
-function create(): DB {
+function connect(): Client {
   const url = process.env.DATABASE_URL || "file:./data/wasla.db";
-  const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN || undefined });
-  return drizzle(client, { schema });
+  return createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN || undefined });
 }
 
-// Reuse one connection across hot reloads in development
+// In development, keep one connection across hot reloads, but always rebuild the
+// query layer so it uses the current schema (new columns, tables).
 const reuse = process.env.NODE_ENV === "development";
-export const db: DB = (reuse && globalForDb.__waslaDb) || create();
-if (reuse) globalForDb.__waslaDb = db;
+const client = (reuse && globalForDb.__waslaClient) || connect();
+if (reuse) globalForDb.__waslaClient = client;
+
+export const db: DB = drizzle(client, { schema });
 
 export { schema };

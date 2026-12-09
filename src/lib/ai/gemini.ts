@@ -1,12 +1,51 @@
-import { ApiError, GoogleGenAI, type Content, type Part } from "@google/genai";
-import { MAX_STEPS, ProviderError, type Provider, type RunInput, type RunResult } from "./types";
+import { ApiError, FunctionCallingConfigMode, GoogleGenAI, ThinkingLevel, type Content, type Part } from "@google/genai";
+import { MAX_STEPS, ProviderError, tooManySteps, type Provider, type RunInput, type RunResult } from "./types";
+
+/** Gemini says how long to wait, e.g. "retryDelay":"16s" or "Please retry in 16.6s". */
+export function retryDelayMs(message: string): number | undefined {
+  const m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(message) ?? /retry in (\d+(?:\.\d+)?)s/i.exec(message);
+  return m ? Math.ceil(Number(m[1]) * 1000) : undefined;
+}
+
+/** True only when every quota Gemini reports as exceeded is a per-day quota (waiting won't help). */
+export function isDailyQuota(message: string): boolean {
+  const ids = [...message.matchAll(/"quotaId"\s*:\s*"([^"]+)"/g)].map((m) => m[1]);
+  return ids.length > 0 && ids.every((id) => /PerDay/i.test(id));
+}
+
+const MAX_WAIT_MS = 45_000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Free-tier keys have low per-minute limits: wait as Gemini asks, up to MAX_WAIT_MS in total. */
+async function withRetry<T>(fn: () => Promise<T>, budget: { waitedMs: number }): Promise<T> {
+  for (;;) {
+    try {
+      return await fn();
+    } catch (err) {
+      const transient = err instanceof ApiError && (err.status === 429 || err.status === 503 || err.status === 500);
+      if (!transient || isDailyQuota(err.message)) throw err;
+      console.warn(`[wasla] Gemini ${err.status}, retrying: ${err.message.match(/"quotaId"\s*:\s*"([^"]+)"/)?.[1] ?? err.message.slice(0, 120)}`);
+      const wait = Math.min(retryDelayMs(err.message) ?? 5_000, 30_000) + 500;
+      if (budget.waitedMs + wait > MAX_WAIT_MS) throw err;
+      budget.waitedMs += wait;
+      await sleep(wait);
+    }
+  }
+}
 
 function wrap(err: unknown): never {
   if (err instanceof ApiError) {
     if (err.status === 400 && /api key/i.test(err.message)) throw new ProviderError("The Gemini API key is invalid.", "auth");
     if (err.status === 401 || err.status === 403) throw new ProviderError("The Gemini API key is invalid or not allowed.", "auth");
     if (err.status === 404) throw new ProviderError("The selected Gemini model was not found.", "bad_request");
-    if (err.status === 429) throw new ProviderError("Gemini rate limit or free-tier quota reached. Try again shortly.", "rate_limit");
+    if (err.status === 429)
+      throw new ProviderError(
+        isDailyQuota(err.message)
+          ? "Gemini's daily free-tier limit is used up. It resets tomorrow, or add billing to your Google AI key."
+          : "Gemini's per-minute limit was reached and didn't clear in time. Try again in a minute.",
+        "rate_limit",
+        retryDelayMs(err.message),
+      );
     if (err.status === 400) throw new ProviderError(`Gemini rejected the request: ${err.message}`, "bad_request");
     throw new ProviderError(`Gemini is unavailable (${err.status}).`, "unavailable");
   }
@@ -21,15 +60,20 @@ export const gemini: Provider = {
       parts: [{ text: h.text }],
     }));
     const result: RunResult = { text: "", inputTokens: 0, outputTokens: 0, toolCalls: [] };
+    const budget = { waitedMs: 0 };
 
-    for (let step = 0; step < (input.maxSteps ?? MAX_STEPS); step++) {
+    const maxSteps = input.maxSteps ?? MAX_STEPS;
+    for (let step = 0; step < maxSteps; step++) {
+      const last = step === maxSteps - 1 && step > 0;
       let response;
       try {
-        response = await ai.models.generateContent({
+        response = await withRetry(() => ai.models.generateContent({
           model: input.model,
           contents,
           config: {
             systemInstruction: `${input.system}\n\n${input.context}`,
+            // Gemini 3 models think before answering; "low" keeps chat replies quick.
+            ...(/^gemini-3/.test(input.model) ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
             ...(input.tools.length
               ? {
                   tools: [
@@ -41,10 +85,11 @@ export const gemini: Provider = {
                       })),
                     },
                   ],
+                  ...(last ? { toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.NONE } } } : {}),
                 }
               : {}),
           },
-        });
+        }), budget);
       } catch (err) {
         wrap(err);
       }
@@ -76,7 +121,7 @@ export const gemini: Provider = {
       }
       contents.push({ role: "user", parts });
     }
-    throw new ProviderError("The assistant took too many steps to answer.", "unknown");
+    throw tooManySteps(result.toolCalls);
   },
 
   async listModels(apiKey: string) {

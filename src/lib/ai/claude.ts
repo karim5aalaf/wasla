@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { MAX_STEPS, ProviderError, type Provider, type RunInput, type RunResult } from "./types";
+import { MAX_STEPS, ProviderError, tooManySteps, type Provider, type RunInput, type RunResult } from "./types";
 
 // Models that accept server-side refusal fallbacks and the effort setting.
 const FALLBACK_MODELS = new Set(["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"]);
@@ -29,7 +29,9 @@ export const claude: Provider = {
     const useFallback = FALLBACK_MODELS.has(input.model);
     const result: RunResult = { text: "", inputTokens: 0, outputTokens: 0, toolCalls: [] };
 
-    for (let step = 0; step < (input.maxSteps ?? MAX_STEPS); step++) {
+    const maxSteps = input.maxSteps ?? MAX_STEPS;
+    for (let step = 0; step < maxSteps; step++) {
+      const last = step === maxSteps - 1 && step > 0;
       let response: Anthropic.Beta.BetaMessage;
       try {
         response = await client.beta.messages.create({
@@ -41,7 +43,7 @@ export const claude: Provider = {
             { type: "text", text: input.system, cache_control: { type: "ephemeral" } },
             { type: "text", text: input.context },
           ],
-          ...(tools.length ? { tools } : {}),
+          ...(tools.length ? { tools, ...(last ? { tool_choice: { type: "none" as const } } : {}) } : {}),
           messages,
         });
       } catch (err) {
@@ -81,7 +83,7 @@ export const claude: Provider = {
       }
       messages.push({ role: "user", content: toolResults });
     }
-    throw new ProviderError("The assistant took too many steps to answer.", "unknown");
+    throw tooManySteps(result.toolCalls);
   },
 
   async listModels(apiKey: string) {

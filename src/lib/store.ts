@@ -20,18 +20,34 @@ export interface ProductFilters {
 
 const STOP = new Set(["a", "an", "the", "for", "with", "and", "or", "of", "in", "to", "me", "i", "want", "need", "some", "any"]);
 
-function tokens(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((t) => t.length > 1 && !STOP.has(t))
-    .map((t) => (t.length > 3 && t.endsWith("s") ? t.slice(0, -1) : t));
+/** Simple English singular: watches→watch, dresses→dress, shoes→shoe, jeans stays jeans. */
+export function stem(word: string): string {
+  if (word.length <= 3 || word.endsWith("ss") || word === "jeans") return word;
+  if (/(ch|sh|x|ss|z)es$/.test(word)) return word.slice(0, -2);
+  if (word.endsWith("ies") && word.length > 4) return `${word.slice(0, -3)}y`;
+  if (word.endsWith("s")) return word.slice(0, -1);
+  return word;
 }
 
-function haystack(p: Product): string {
-  return [p.name, p.category, p.type, p.description, p.material, p.colors.join(" "), p.sku]
-    .join(" ")
-    .toLowerCase();
+export function tokens(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[''`]s\b/g, "")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((t) => t.length > 1 && !STOP.has(t))
+    .map(stem);
+}
+
+function wordsOf(...parts: string[]): Set<string> {
+  return new Set(tokens(parts.join(" ")));
+}
+
+/** Whole-word match, or a prefix of 4+ letters ("leath" → "leather"). Never "men" inside "women". */
+function hit(words: Set<string>, t: string): boolean {
+  if (words.has(t)) return true;
+  if (t.length < 4) return false;
+  for (const w of words) if (w.startsWith(t)) return true;
+  return false;
 }
 
 export async function searchProducts(f: ProductFilters): Promise<Product[]> {
@@ -50,13 +66,14 @@ export async function searchProducts(f: ProductFilters): Promise<Product[]> {
     )
     .map((p) => {
       if (q.length === 0) return { p, score: p.featured ? 2 : 1 };
-      const hay = haystack(p);
-      const name = p.name.toLowerCase();
+      const name = wordsOf(p.name);
+      const kind = wordsOf(p.type, p.category);
+      const rest = wordsOf(p.description, p.material, p.colors.join(" "), p.sku, p.details.join(" "));
       let score = 0;
       for (const t of q) {
-        if (name.includes(t)) score += 3;
-        else if (`${p.type} ${p.category}`.toLowerCase().includes(t)) score += 2;
-        else if (hay.includes(t)) score += 1;
+        if (hit(name, t)) score += 3;
+        else if (hit(kind, t)) score += 2;
+        else if (hit(rest, t)) score += 1;
       }
       return { p, score };
     })

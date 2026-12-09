@@ -50,6 +50,7 @@ const aiSchema = z.object({
   enabled: z.boolean(),
   provider: z.enum(["claude", "openai", "gemini"]),
   models: z.object({ claude: z.string().trim().min(1).max(80), openai: z.string().trim().min(1).max(80), gemini: z.string().trim().min(1).max(80) }),
+  backupModels: z.object({ claude: z.string().trim().max(80), openai: z.string().trim().max(80), gemini: z.string().trim().max(80) }),
   assistantName: z.string().trim().min(1, "Give the assistant a name").max(40),
   tone: z.enum(["friendly", "professional", "playful"]),
   language: z.enum(["auto", "ar", "en"]),

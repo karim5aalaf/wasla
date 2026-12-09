@@ -3,7 +3,7 @@ import type {
   ChatCompletionMessageParam,
   ChatCompletionTool,
 } from "openai/resources/chat/completions";
-import { MAX_STEPS, ProviderError, type Provider, type RunInput, type RunResult } from "./types";
+import { MAX_STEPS, ProviderError, tooManySteps, type Provider, type RunInput, type RunResult } from "./types";
 
 function wrap(err: unknown): never {
   if (err instanceof OpenAI.AuthenticationError) throw new ProviderError("The OpenAI API key is invalid.", "auth");
@@ -30,13 +30,15 @@ export const openai: Provider = {
     ];
     const result: RunResult = { text: "", inputTokens: 0, outputTokens: 0, toolCalls: [] };
 
-    for (let step = 0; step < (input.maxSteps ?? MAX_STEPS); step++) {
+    const maxSteps = input.maxSteps ?? MAX_STEPS;
+    for (let step = 0; step < maxSteps; step++) {
+      const last = step === maxSteps - 1 && step > 0;
       let completion: OpenAI.Chat.Completions.ChatCompletion;
       try {
         completion = await client.chat.completions.create({
           model: input.model,
           messages,
-          ...(tools.length ? { tools } : {}),
+          ...(tools.length ? { tools, ...(last ? { tool_choice: "none" as const } : {}) } : {}),
           max_completion_tokens: 16000,
         });
       } catch (err) {
@@ -64,7 +66,7 @@ export const openai: Provider = {
         messages.push({ role: "tool", tool_call_id: call.id, content });
       }
     }
-    throw new ProviderError("The assistant took too many steps to answer.", "unknown");
+    throw tooManySteps(result.toolCalls);
   },
 
   async listModels(apiKey: string) {

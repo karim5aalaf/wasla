@@ -2,6 +2,21 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { parseWebhook, validSignature } from "@/lib/whatsapp";
 import { decrypt, encrypt } from "@/lib/crypto";
+import { isDailyQuota, retryDelayMs } from "@/lib/ai/gemini";
+
+describe("Gemini rate limits", () => {
+  it("reads the wait time Gemini asks for", () => {
+    expect(retryDelayMs('... "retryDelay":"16s" ...')).toBe(16000);
+    expect(retryDelayMs("Please retry in 16.656753114s.")).toBe(16657);
+    expect(retryDelayMs("no hint")).toBeUndefined();
+  });
+  it("tells per-minute limits (wait) from daily limits (don't wait)", () => {
+    expect(isDailyQuota('"quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier"')).toBe(false);
+    expect(isDailyQuota('"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"')).toBe(true);
+    expect(isDailyQuota('"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier" "quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier"')).toBe(false);
+    expect(isDailyQuota("You exceeded your current quota per day")).toBe(false);
+  });
+});
 
 const body = {
   object: "whatsapp_business_account",

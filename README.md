@@ -24,6 +24,10 @@ Wasla answers a store's customers on WhatsApp in Arabic and English. It recommen
 
 ## Screenshots
 
+**A real conversation** (Google Gemini 3.5 Flash Lite): an Egyptian customer asks for a black evening dress in M, gets the photo and price, gives her address, confirms, and later asks where her order is.
+
+![A real conversation in the simulator](docs/screenshots/simulator.png)
+
 | Live inbox | Order details |
 |---|---|
 | ![Inbox](docs/screenshots/inbox.png) | ![Order](docs/screenshots/order.png) |
@@ -53,7 +57,9 @@ flowchart LR
 2. The assistant loads the conversation history, the store facts and policies, and calls the chosen AI model with **8 tools**:
    `search_products`, `get_product_details`, `send_product_photos`, `quote_order`, `create_order`, `get_my_orders`, `cancel_order`, `handoff_to_human`.
 3. Every price, size and stock number comes from the database through these tools. Orders are validated on the server (sizes, colours, stock) and stock is reserved in a transaction, so two customers can't buy the last item.
-4. If the AI fails (bad key, quota, outage) or declines, the customer gets a polite "a team member will reply" message and the chat moves to the team. A customer is never left without an answer.
+4. **The AI can't invent an order.** When it quotes a basket, the basket is saved on the server; on confirmation, `create_order` orders exactly that basket. Every reply is checked before it is sent: if it claims an order was placed or mentions an order number that doesn't exist for this customer, it is blocked and the AI is corrected once; if it still gets it wrong, the chat goes to the team. (This guard exists because a model did exactly that during testing.)
+5. **Limits and outages:** when a provider is over its rate limit, Wasla waits as long as the provider asks and continues; if the main model stays busy, it switches to the **backup model**. Only if everything fails does the customer get a polite "a team member will reply" message and the chat moves to the team. A customer is never left without an answer.
+6. Replies are converted to WhatsApp formatting (`*bold*`, bullets), and on the last allowed step the model must answer in words, so it can't loop on tools forever.
 
 ## Tech stack
 
@@ -65,7 +71,7 @@ flowchart LR
 | AI | Anthropic SDK (Claude), OpenAI SDK, Google GenAI SDK, behind one provider interface |
 | WhatsApp | Meta WhatsApp Cloud API (official) |
 | Auth | Email + password (bcrypt), signed HTTP-only session cookie (JWT), owner/agent roles |
-| Tests | Vitest: store logic, AI tools, the full assistant loop with a scripted fake model, webhook parsing and signatures, CSV import |
+| Tests | Vitest (35 tests): store logic and search, AI tools, the full assistant loop with a scripted fake model, the order-claim guard, backup-model switching, rate-limit handling, webhook parsing and signatures, CSV import |
 
 ## Getting started
 
@@ -88,13 +94,15 @@ The demo store is **WEARSO**: 41 clothing, watch and accessory products with pho
 
 Go to **Settings → AI assistant**, choose a provider, paste your API key, press **Test connection**, then **Save**.
 
-| Provider | Get a key | Notes |
+| Provider | Get a key | Default model → backup |
 |---|---|---|
-| Claude (default) | console.anthropic.com | Default model `claude-opus-5-5`. Best at following store rules and Arabic dialects. |
-| Google Gemini | aistudio.google.com/apikey | Has a free tier, good for trying things out. |
-| OpenAI | platform.openai.com/api-keys | |
+| Google Gemini | aistudio.google.com/apikey (free tier) | `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` |
+| Claude | console.anthropic.com | `claude-opus-5-5` → `claude-sonnet-5-5` |
+| OpenAI | platform.openai.com/api-keys | set in Settings |
 
 The **↻** button next to the model field lists the models your key can use. Keys are encrypted (AES-256-GCM) before being saved. Keys set as environment variables take priority.
+
+**About Gemini's free tier** (measured while building this): replies take about 3 to 7 seconds with Flash Lite. The newest "Flash" models were much slower on the free tier (30 to 100 seconds), and the free quotas are small, for example 5 requests per minute per model, with a small daily cap on some models. One customer message uses 2 or 3 requests. The free tier is fine for demos and testing; a real shop should use a paid key. On the free tier Google may use the data to improve its products.
 
 Then open **Try the assistant** and chat as a customer.
 
@@ -134,7 +142,8 @@ src/
     login/                  sign in / out
   lib/
     agent.ts                runs the assistant for a conversation (one run at a time per chat)
-    ai/                     provider interface + Claude, OpenAI and Gemini adapters, tools, system prompt
+    ai/                     provider interface + Claude, OpenAI and Gemini adapters, tools, system prompt,
+                            guard.ts (blocks invented orders, WhatsApp formatting)
     store.ts                catalog search, pricing, orders, stock
     whatsapp.ts             Cloud API client, webhook parsing, signature verification
     messaging.ts            saving and delivering messages (24-hour window aware)

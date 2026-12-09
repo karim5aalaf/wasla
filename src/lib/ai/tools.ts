@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import type { Conversation, Customer, Product } from "@/db/schema";
+import type { Conversation, Customer, DraftBasket, Product } from "@/db/schema";
 import { money } from "../format";
 import { changeOrderStatus, createOrder, customerOrders, getProductBySku, OrderError, priceLines, searchProducts, shippingFor } from "../store";
 import type { StoreSettings } from "../settings";
@@ -54,9 +54,14 @@ const defs = {
   },
   create_order: {
     description:
-      "Place the order. Only call this after (1) quote_order succeeded, (2) you showed the customer the full summary with total, and (3) the customer clearly confirmed. Payment is cash on delivery unless the store says otherwise.",
+      "Place the order in the store's system. This is the ONLY way an order gets created: writing a confirmation message does not create anything. Call it after (1) quote_order succeeded, (2) you showed the customer the full summary with total, and (3) the customer clearly confirmed. Only give the customer the order number this tool returns.",
     schema: z.object({
-      items: z.array(line).min(1).max(10),
+      items: z
+        .array(line)
+        .min(1)
+        .max(10)
+        .optional()
+        .describe("Leave this out to order exactly the basket you last quoted (recommended). Only give items if the basket changed, and then call quote_order first."),
       customer_name: z.string().min(2),
       address: z.string().min(5).describe("Street, building, floor/apartment and landmark"),
       city: z.string().min(2),
@@ -113,6 +118,22 @@ function bad(message: string) {
 }
 
 export function makeExecutor(ctx: ToolContext) {
+  const run = executor(ctx);
+  return async (name: string, rawInput: Record<string, unknown>): Promise<string> => {
+    let out: string;
+    try {
+      out = await run(name, rawInput);
+    } catch (e) {
+      console.error(`[wasla] tool ${name}(${JSON.stringify(rawInput).slice(0, 300)}) crashed:`, e);
+      throw e;
+    }
+    // Tool errors are where conversations go wrong: keep them visible in the server log
+    if (out.startsWith('{"error"')) console.warn(`[wasla] tool ${name}(${JSON.stringify(rawInput).slice(0, 300)}) -> ${out.slice(0, 300)}`);
+    return out;
+  };
+}
+
+function executor(ctx: ToolContext) {
   const cur = ctx.store.currency;
   return async (name: string, rawInput: Record<string, unknown>): Promise<string> => {
     if (!(name in defs)) return bad(`Unknown tool ${name}`);
@@ -156,6 +177,13 @@ export function makeExecutor(ctx: ToolContext) {
           const i = input as z.infer<typeof defs.quote_order.schema>;
           const { lines, subtotal } = await priceLines(i.items);
           const delivery = shippingFor(subtotal, ctx.store);
+          // Remember the basket so the next turn knows it is quoted but not ordered yet
+          const draft: DraftBasket = {
+            items: lines.map((l) => ({ sku: l.product.sku, name: l.product.name, size: l.size, color: l.color, quantity: l.quantity })),
+            total: money(subtotal + delivery, cur),
+            quotedAt: Date.now(),
+          };
+          await db.update(schema.conversations).set({ draft }).where(eq(schema.conversations.id, ctx.conversation.id));
           return JSON.stringify({
             ok: true,
             items: lines.map((l) => ({
@@ -175,6 +203,12 @@ export function makeExecutor(ctx: ToolContext) {
         }
         case "create_order": {
           const i = input as z.infer<typeof defs.create_order.schema>;
+          let items = i.items;
+          if (!items) {
+            const conv = await db.query.conversations.findFirst({ where: eq(schema.conversations.id, ctx.conversation.id), columns: { draft: true } });
+            if (!conv?.draft) return bad("There is no quoted basket. Call quote_order first and show the customer the total.");
+            items = conv.draft.items.map((d) => ({ sku: d.sku, size: d.size ?? undefined, color: d.color ?? undefined, quantity: d.quantity }));
+          }
           const order = await createOrder({
             customerId: ctx.customer.id,
             conversationId: ctx.conversation.id,
@@ -184,9 +218,10 @@ export function makeExecutor(ctx: ToolContext) {
             address: i.address,
             city: i.city,
             notes: i.notes,
-            items: i.items,
+            items,
           });
           ctx.createdOrders.push(order.number);
+          await db.update(schema.conversations).set({ draft: null }).where(eq(schema.conversations.id, ctx.conversation.id));
           return JSON.stringify({
             ok: true,
             order_number: order.number,

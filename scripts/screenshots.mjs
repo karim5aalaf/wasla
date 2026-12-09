@@ -23,7 +23,7 @@ const shots = [
   { file: "landing.png", path: "/", height: 900 },
   { file: "overview.png", path: "/dashboard", height: 1250 },
   { file: "inbox.png", path: "/dashboard/inbox?c=CONV", height: 900 },
-  { file: "simulator.png", path: "/dashboard/simulator", height: 900 },
+  { file: "simulator.png", path: "/dashboard/simulator", height: 980 },
   { file: "orders.png", path: "/dashboard/orders", height: 820 },
   { file: "order.png", path: "/dashboard/orders/ORDER", height: 820 },
   { file: "products.png", path: "/dashboard/products", height: 900 },
@@ -49,7 +49,15 @@ async function main() {
 
   // Pick a conversation and an order that make good examples
   const convs = await page.evaluate(async () => (await (await fetch("/api/conversations")).json()).conversations);
-  const conv = convs.find((c) => c.channel === "simulator") ?? convs.find((c) => c.mode === "ai") ?? convs[0];
+  // SHOT_PHONE picks the conversation to show; otherwise the newest test chat handled by the AI
+  const conv =
+    convs.find((c) => process.env.SHOT_PHONE && c.phone === process.env.SHOT_PHONE) ??
+    convs.find((c) => c.channel === "simulator" && c.mode === "ai") ??
+    convs.find((c) => c.mode === "ai") ??
+    convs[0];
+  if (conv?.channel === "simulator") {
+    await page.evaluate((c) => localStorage.setItem("wasla-sim", JSON.stringify({ phone: c.phone, name: c.customerName ?? "Test Customer", convId: c.id })), conv);
+  }
   const orderHref = await page.evaluate(async () => {
     const html = await (await fetch("/dashboard/orders?status=pending")).text();
     return /href="\/dashboard\/orders\/(\d+)"/.exec(html)?.[1] ?? "1";
