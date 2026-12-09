@@ -180,4 +180,6 @@ Demo product photos are from [Unsplash](https://unsplash.com/license) (see `publ
 
 ## License
 
-MIT
+**All rights reserved.** This code is published so you can see how I work. You may view it and run it locally to evaluate it, but not copy, reuse, resell or host it without my written permission. See [LICENSE](LICENSE).
+
+Want something like this for your store, or a custom version? Get in touch through my GitHub profile: [karim5aalaf](https://github.com/karim5aalaf).
