@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { providerKey } from "@/lib/ai";
+import { getT } from "@/lib/i18n/server";
 import { getSecret, getSettings } from "@/lib/settings";
 import { SimulatorLoader as Simulator } from "./simulator-loader";
 
-export const metadata: Metadata = { title: "Try the assistant" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("sim.title") };
+}
 
 export default async function SimulatorPage() {
+  const { t } = await getT();
   const [ai, store] = await Promise.all([getSettings("ai"), getSettings("store")]);
   const hasKey = !!(await getSecret(providerKey[ai.provider]));
   return (
     <>
-      <PageHeader
-        title="Try the assistant"
-        description="Chat with your AI assistant exactly as a customer would on WhatsApp. Orders placed here are real orders in your dashboard (marked as test chats)."
-      />
+      <PageHeader title={t("sim.title")} description={t("sim.description")} />
       <Simulator storeName={store.name} assistantName={ai.assistantName} ready={hasKey && ai.enabled} enabled={ai.enabled} provider={ai.provider} />
     </>
   );

@@ -7,7 +7,9 @@ import { checkReply, toWhatsApp } from "./ai/guard";
 import { makeExecutor, toolSpecs, type ToolContext } from "./ai/tools";
 import { ProviderError, type ChatTurn } from "./ai/types";
 import { addSystemNote, deliver } from "./messaging";
+import { note } from "./notes";
 import { getSecret, getSettings } from "./settings";
+import { VOICE_UNREADABLE } from "./voice";
 import { listCategories } from "./store";
 
 const FALLBACK_REPLY: Record<"ar" | "en", string> = {
@@ -47,6 +49,7 @@ async function history(conversationId: number, limit: number): Promise<{ turns: 
   for (const m of rows) {
     const role = m.role === "customer" ? "user" : "assistant";
     let text = m.body.trim();
+    if (m.kind === "voice") text = text ? `[Voice note] ${text}` : VOICE_UNREADABLE;
     if (m.role === "agent") text = `[Team member] ${text}`;
     if (m.imageUrl && m.role !== "customer") text = `[Sent a product photo] ${text}`.trim();
     if (!text) continue;
@@ -78,14 +81,14 @@ async function runOnce(conversationId: number) {
   const handOff = async (reason: string, note: string) => {
     await db
       .update(schema.conversations)
-      .set({ mode: "human", handoffReason: reason, updatedAt: new Date() })
+      .set({ mode: "human", handoffReason: reason, handoffAt: new Date(), updatedAt: new Date() })
       .where(eq(schema.conversations.id, conversationId));
     await addSystemNote(conversationId, note);
     await deliver({ ...conversation, mode: "human" }, customer.phone, "ai", { text: FALLBACK_REPLY[lang] });
   };
 
   if (!apiKey) {
-    await handOff("AI not configured", `The assistant is off: no API key for ${ai.provider}. Add it in Settings → AI.`);
+    await handOff("AI not configured", note("note.noKey", { p: ai.provider }));
     return;
   }
 
@@ -118,7 +121,7 @@ async function runOnce(conversationId: number) {
       const transient = err instanceof ProviderError && (err.kind === "rate_limit" || err.kind === "unavailable");
       if (!transient || !backup || backup === model) throw err;
       await db.insert(schema.aiRuns).values({ conversationId, provider: ai.provider, model, latencyMs: Date.now() - started, error: err.message });
-      await addSystemNote(conversationId, `↪️ ${model} is busy (${err.message}). Using the backup model ${backup}.`);
+      await addSystemNote(conversationId, note("note.backup", { model, e: err.message, backup }));
       model = backup;
       started = Date.now();
       result = await call(correction);
@@ -143,7 +146,7 @@ async function runOnce(conversationId: number) {
   try {
     let result = await attempt();
     if (result.refused) {
-      await handOff("AI declined to answer", "The AI declined to answer this message. Please take over.");
+      await handOff("AI declined to answer", note("note.declined"));
       return;
     }
 
@@ -155,7 +158,7 @@ async function runOnce(conversationId: number) {
       );
       check = result.refused ? { ok: false, reason: "declined" } : await verdict(result.text);
       if (!check.ok) {
-        await handOff("AI reply blocked", `🛡️ A reply was blocked because it ${check.reason}. Please check the customer's order and reply yourself.`);
+        await handOff("AI reply blocked", note("note.blocked", { r: check.reason }));
         return;
       }
     }
@@ -173,13 +176,13 @@ async function runOnce(conversationId: number) {
     const text = toWhatsApp(result.text) || (ctx.handoff ? FALLBACK_REPLY[lang] : "");
     if (text) await deliver(fresh, customer.phone, "ai", { text });
 
-    for (const n of ctx.createdOrders) await addSystemNote(conversationId, `🛒 New order #${n} placed by the assistant.`);
+    for (const n of ctx.createdOrders) await addSystemNote(conversationId, note("note.orderPlaced", { n }));
     if (ctx.handoff) {
       await db
         .update(schema.conversations)
-        .set({ mode: "human", handoffReason: ctx.handoff.reason, updatedAt: new Date() })
+        .set({ mode: "human", handoffReason: ctx.handoff.reason, handoffAt: new Date(), updatedAt: new Date() })
         .where(eq(schema.conversations.id, conversationId));
-      await addSystemNote(conversationId, `🙋 Handed to the team: ${ctx.handoff.reason}`);
+      await addSystemNote(conversationId, note("note.handed", { r: ctx.handoff.reason }));
     }
   } catch (err) {
     const message = err instanceof ProviderError ? err.message : "Unexpected error while generating the reply.";
@@ -191,6 +194,6 @@ async function runOnce(conversationId: number) {
       latencyMs: Date.now() - started,
       error: message,
     });
-    await handOff("AI error", `The assistant failed: ${message}`);
+    await handOff("AI error", note("note.failed", { e: message }));
   }
 }

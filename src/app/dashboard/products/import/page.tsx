@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import { PageBody, PageHeader } from "@/components/page-header";
 import { DEMO_MODE } from "@/lib/demo";
+import { getT } from "@/lib/i18n/server";
 import { Importer } from "./importer";
 
-export const metadata: Metadata = { title: "Import products" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("import.title") };
+}
 
-export default function ImportPage() {
+export default async function ImportPage() {
+  const { t } = await getT();
   return (
     <>
-      <PageHeader title="Import products" description="Bring your catalog in from a spreadsheet or an online store. Products with the same SKU are updated." />
+      <PageHeader title={t("import.title")} description={t("import.description")} />
       <PageBody>
         <Importer demo={DEMO_MODE} />
       </PageBody>

@@ -92,6 +92,10 @@ export const conversations = sqliteTable(
     lastMessagePreview: text("last_message_preview").notNull().default(""),
     /** Basket the assistant last quoted and that is not ordered yet (JSON). */
     draft: text("draft", { mode: "json" }).$type<DraftBasket | null>(),
+    /** When the assistant passed the chat to the team (drives owner alerts). */
+    handoffAt: integer("handoff_at", { mode: "timestamp_ms" }),
+    /** When the unfinished-basket reminder was sent for the current draft. */
+    remindedAt: integer("reminded_at", { mode: "timestamp_ms" }),
     ...timestamps,
   },
   (t) => [
@@ -118,6 +122,9 @@ export const messages = sqliteTable(
     role: text("role", { enum: ["customer", "ai", "agent", "system"] }).notNull(),
     body: text("body").notNull().default(""),
     imageUrl: text("image_url"),
+    /** Voice note recording (customer messages); body holds the transcript. */
+    audioUrl: text("audio_url"),
+    kind: text("kind", { enum: ["text", "voice", "reminder"] }).notNull().default("text"),
     waMessageId: text("wa_message_id"),
     status: text("status", { enum: ["received", "sent", "delivered", "read", "failed"] })
       .notNull()

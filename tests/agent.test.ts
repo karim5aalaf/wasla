@@ -173,7 +173,7 @@ describe("assistant conversation flow", () => {
     expect(used).toEqual(["claude-opus-5-5", "claude-sonnet-5-5"]);
     expect(r.conv.mode).toBe("ai");
     expect(r.msgs.at(-1)!.body).toBe("Hello from the backup!");
-    expect(r.msgs.some((m) => m.role === "system" && /backup model/.test(m.body))).toBe(true);
+    expect(r.msgs.some((m) => m.role === "system" && m.body.includes('"note.backup"'))).toBe(true);
   });
 
   it("falls back politely and hands off when the AI fails", async () => {

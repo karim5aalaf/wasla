@@ -37,7 +37,12 @@ export interface RunResult {
 export interface Provider {
   run(input: RunInput): Promise<RunResult>;
   listModels(apiKey: string): Promise<string[]>;
+  /** Voice note → text in the speaker's own language/dialect. Missing = this provider can't listen. */
+  transcribe?(input: { apiKey: string; model: string; audio: Buffer; mimeType: string }): Promise<string>;
 }
+
+export const TRANSCRIBE_PROMPT =
+  "Transcribe this WhatsApp voice note from a shop customer exactly as spoken, in the original language and dialect (for example Egyptian Arabic in Arabic script). Return only the transcript, no notes. If there is no clear speech, return an empty string.";
 
 /** Error with a message that is safe to show the store owner. */
 export class ProviderError extends Error {

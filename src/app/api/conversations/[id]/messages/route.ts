@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { apiUser } from "@/lib/auth";
 import { addSystemNote, deliver } from "@/lib/messaging";
+import { note } from "@/lib/notes";
 import { messageDTO } from "@/lib/serialize";
 
 const bodySchema = z.object({ text: z.string().trim().min(1).max(4000) });
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       .update(schema.conversations)
       .set({ mode: "human", handoffReason: `Taken over by ${user.name}`, updatedAt: new Date() })
       .where(eq(schema.conversations.id, id));
-    await addSystemNote(id, `${user.name} took over the conversation.`);
+    await addSystemNote(id, note("note.tookOver", { name: user.name }));
     conversation = { ...conversation, mode: "human" };
   }
   await db.update(schema.conversations).set({ unread: 0 }).where(eq(schema.conversations.id, id));

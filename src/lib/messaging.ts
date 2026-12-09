@@ -26,20 +26,43 @@ async function touchConversation(conversationId: number, preview: string, opts: 
 }
 
 /** Save a customer's incoming message. Returns null if it was already stored (WhatsApp retries). */
-export async function recordIncoming(conversationId: number, text: string, waMessageId?: string): Promise<Message | null> {
+export async function recordIncoming(
+  conversationId: number,
+  text: string,
+  waMessageId?: string,
+  opts: { kind?: "text" | "voice"; audioUrl?: string } = {},
+): Promise<Message | null> {
   const [msg] = await db
     .insert(schema.messages)
-    .values({ conversationId, role: "customer", body: text, waMessageId: waMessageId ?? null, status: "received" })
+    .values({
+      conversationId,
+      role: "customer",
+      body: text,
+      waMessageId: waMessageId ?? null,
+      status: "received",
+      kind: opts.kind ?? "text",
+      audioUrl: opts.audioUrl ?? null,
+    })
     .onConflictDoNothing()
     .returning();
   if (!msg) return null;
-  await touchConversation(conversationId, text, { fromCustomer: true });
+  await touchConversation(conversationId, opts.kind === "voice" ? `🎤 ${text}`.trim() : text, { fromCustomer: true });
   return msg;
+}
+
+/** Update a message's text after the fact (voice note transcript) and the chat preview. */
+export async function setMessageBody(messageId: number, conversationId: number, body: string, preview: string) {
+  await db.update(schema.messages).set({ body }).where(eq(schema.messages.id, messageId));
+  await db
+    .update(schema.conversations)
+    .set({ lastMessagePreview: truncate(preview.replace(/\s+/g, " "), 120) })
+    .where(eq(schema.conversations.id, conversationId));
 }
 
 export interface Outgoing {
   text?: string;
   imageUrl?: string;
+  kind?: "text" | "reminder";
 }
 
 /**
@@ -93,6 +116,7 @@ export async function deliver(
       status,
       error,
       senderUserId: senderUserId ?? null,
+      kind: out.kind ?? "text",
     })
     .returning();
   await touchConversation(conversation.id, body || "📷 Photo");

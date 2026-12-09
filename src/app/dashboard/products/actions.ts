@@ -7,6 +7,8 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { DEMO_MODE } from "@/lib/demo";
+import type { T, TKey } from "@/lib/i18n/core";
+import { getT } from "@/lib/i18n/server";
 import { fromShopify, fromWearso, fromWooCommerce, ImportError, parseCsv, slugSku, type ImportedProduct } from "@/lib/importers";
 import { saveImage, UploadError } from "@/lib/uploads";
 
@@ -21,31 +23,33 @@ const csvList = (s: string) =>
     .map((x) => x.trim())
     .filter(Boolean);
 
-const productSchema = z.object({
-  name: z.string().trim().min(2, "Name is too short").max(120),
-  sku: z.string().trim().max(40).optional(),
-  category: z.string().trim().min(1, "Category is required").max(60),
-  type: z.string().trim().max(60).optional(),
-  price: z.coerce.number({ message: "Enter a price" }).min(0, "Price can't be negative").max(1_000_000),
-  compareAtPrice: z.union([z.literal(""), z.coerce.number().min(0)]).optional(),
-  stock: z.coerce.number({ message: "Enter the stock" }).int("Whole numbers only").min(0).max(1_000_000),
-  sizes: z.string().max(300).optional(),
-  colors: z.string().max(300).optional(),
-  material: z.string().trim().max(200).optional(),
-  description: z.string().trim().max(3000).optional(),
-  details: z.string().max(3000).optional(),
-  imageUrl: z.string().trim().max(500).optional(),
-  active: z.string().optional(),
-  featured: z.string().optional(),
-});
+const productSchema = (t: T) =>
+  z.object({
+    name: z.string().trim().min(2, t("product.err.short")).max(120),
+    sku: z.string().trim().max(40).optional(),
+    category: z.string().trim().min(1, t("product.err.required")).max(60),
+    type: z.string().trim().max(60).optional(),
+    price: z.coerce.number({ message: t("product.err.number") }).min(0, t("product.err.negative")).max(1_000_000),
+    compareAtPrice: z.union([z.literal(""), z.coerce.number({ message: t("product.err.number") }).min(0, t("product.err.negative"))]).optional(),
+    stock: z.coerce.number({ message: t("product.err.number") }).int(t("product.err.whole")).min(0, t("product.err.negative")).max(1_000_000),
+    sizes: z.string().max(300).optional(),
+    colors: z.string().max(300).optional(),
+    material: z.string().trim().max(200).optional(),
+    description: z.string().trim().max(3000).optional(),
+    details: z.string().max(3000).optional(),
+    imageUrl: z.string().trim().max(500).optional(),
+    active: z.string().optional(),
+    featured: z.string().optional(),
+  });
 
 export async function saveProduct(id: number | null, _prev: FormState, form: FormData): Promise<FormState> {
   await requireUser();
-  const parsed = productSchema.safeParse(Object.fromEntries(form));
+  const { t } = await getT();
+  const parsed = productSchema(t).safeParse(Object.fromEntries(form));
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
     for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message;
-    return { error: "Please fix the highlighted fields.", fieldErrors };
+    return { error: t("product.err.fix"), fieldErrors };
   }
   const d = parsed.data;
 
@@ -55,15 +59,15 @@ export async function saveProduct(id: number | null, _prev: FormState, form: For
     try {
       imageUrl = await saveImage(file);
     } catch (e) {
-      if (e instanceof UploadError) return { error: e.message, fieldErrors: { image: e.message } };
+      if (e instanceof UploadError) return { error: t(e.message as TKey), fieldErrors: { image: t(e.message as TKey) } };
       throw e;
     }
   }
-  if (imageUrl && !/^(https?:\/\/|\/)/.test(imageUrl)) return { error: "The photo URL must start with https://", fieldErrors: { imageUrl: "Invalid URL" } };
+  if (imageUrl && !/^(https?:\/\/|\/)/.test(imageUrl)) return { error: t("product.err.photoUrl"), fieldErrors: { imageUrl: t("product.err.photoUrl") } };
 
   const sku = (d.sku || slugSku(d.name)).toUpperCase();
   const clash = await db.query.products.findFirst({ where: eq(schema.products.sku, sku) });
-  if (clash && clash.id !== id) return { error: `SKU ${sku} is already used by "${clash.name}".`, fieldErrors: { sku: "Already used" } };
+  if (clash && clash.id !== id) return { error: t("product.err.skuUsed", { sku, name: clash.name }), fieldErrors: { sku: t("product.err.skuUsed", { sku, name: clash.name }) } };
 
   const compare = d.compareAtPrice === "" || d.compareAtPrice === undefined ? null : d.compareAtPrice;
   const values = {
@@ -119,29 +123,30 @@ export interface ImportState {
 
 export async function previewImport(_prev: ImportState, form: FormData): Promise<ImportState> {
   await requireUser();
+  const { t } = await getT();
   const source = String(form.get("source"));
   let products: ImportedProduct[] = [];
   const warnings: string[] = [];
   try {
     if (source === "csv") {
       const file = form.get("file");
-      if (!(file instanceof File) || file.size === 0) return { error: "Choose a CSV file." };
-      if (file.size > 5 * 1024 * 1024) return { error: "The CSV file is too large (max 5 MB)." };
+      if (!(file instanceof File) || file.size === 0) return { error: t("import.err.chooseFile") };
+      if (file.size > 5 * 1024 * 1024) return { error: t("import.err.tooLarge") };
       const r = parseCsv(await file.text());
       products = r.products;
       warnings.push(...r.errors);
     } else {
-      if (DEMO_MODE) return { error: "Importing from other websites is disabled in the public demo. Try the CSV import." };
+      if (DEMO_MODE) return { error: t("import.err.demo") };
       const url = String(form.get("url") ?? "").trim();
-      if (!url) return { error: "Enter the store's web address." };
+      if (!url) return { error: t("import.err.address") };
       products = source === "shopify" ? await fromShopify(url) : source === "woocommerce" ? await fromWooCommerce(url) : await fromWearso(url);
     }
   } catch (e) {
     if (e instanceof ImportError) return { error: e.message };
     throw e;
   }
-  if (products.length === 0) return { error: "No products found.", warnings };
-  if (products.length > 2000) return { error: "Too many products for one import (max 2,000)." };
+  if (products.length === 0) return { error: t("import.err.none"), warnings };
+  if (products.length > 2000) return { error: t("import.err.tooMany") };
 
   // Deduplicate by SKU inside the file
   const bySku = new Map(products.map((p) => [p.sku.toUpperCase(), { ...p, sku: p.sku.toUpperCase() }]));
@@ -157,12 +162,13 @@ export async function previewImport(_prev: ImportState, form: FormData): Promise
 
 export async function commitImport(payload: string): Promise<ImportState> {
   await requireUser();
+  const { t } = await getT();
   let products: ImportedProduct[];
   try {
     products = JSON.parse(payload);
     if (!Array.isArray(products)) throw new Error();
   } catch {
-    return { error: "The import data was lost. Please preview again." };
+    return { error: t("import.err.lost") };
   }
   let created = 0;
   let updated = 0;

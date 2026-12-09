@@ -28,6 +28,11 @@ body {
   @apply bg-zinc-50 text-zinc-900;
 }
 
+/* Arabic pages: the Arabic font first, so Arabic text gets proper letterforms everywhere */
+html[lang="ar"] body {
+  font-family: var(--font-arabic), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
 @utility btn {
   @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500;
 }
@@ -62,7 +67,7 @@ body {
   @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap;
 }
 @utility cell-th {
-  @apply px-4 py-2.5 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase;
+  @apply px-4 py-2.5 text-start text-xs font-medium tracking-wide text-zinc-500 uppercase;
 }
 @utility cell-td {
   @apply px-4 py-3 text-sm;

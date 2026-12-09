@@ -32,6 +32,10 @@ export interface AiSettings {
   instructions: string;
   handoffOnRequest: boolean;
   historyMessages: number;
+  /** Understand customers' voice notes (needs a Gemini or OpenAI key). */
+  voiceNotes: boolean;
+  /** One friendly reminder when a customer got a price summary but didn't confirm. */
+  reminders: { enabled: boolean; delayHours: number };
 }
 
 export interface WhatsAppSettings {
@@ -90,6 +94,8 @@ export const defaults = {
     instructions: "",
     handoffOnRequest: true,
     historyMessages: 30,
+    voiceNotes: true,
+    reminders: { enabled: true, delayHours: 3 },
   } satisfies AiSettings,
   whatsapp: {
     phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || "",
@@ -111,6 +117,7 @@ export async function getSettings<K extends keyof SettingsMap>(key: K): Promise<
     if (key === "ai") {
       (merged as AiSettings).models = { ...DEFAULT_MODELS, ...(saved.models ?? {}) };
       (merged as AiSettings).backupModels = { ...DEFAULT_BACKUP_MODELS, ...(saved.backupModels ?? {}) };
+      (merged as AiSettings).reminders = { ...defaults.ai.reminders, ...(saved.reminders ?? {}) };
     }
     return merged;
   } catch {

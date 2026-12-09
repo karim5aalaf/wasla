@@ -6,7 +6,8 @@ import { safeEqual } from "@/lib/crypto";
 import { recordIncoming } from "@/lib/messaging";
 import { getSecret, getSettings } from "@/lib/settings";
 import { getOrCreateConversation } from "@/lib/store";
-import { markReadAndTyping, parseWebhook, validSignature, whatsappConfig } from "@/lib/whatsapp";
+import { processVoiceNote } from "@/lib/voice";
+import { downloadMedia, markReadAndTyping, parseWebhook, validSignature, whatsappConfig } from "@/lib/whatsapp";
 
 export const maxDuration = 60;
 
@@ -45,19 +46,31 @@ export async function POST(req: NextRequest) {
   }
 
   const toAnswer = new Set<number>();
+  const voices: { messageId: number; conversationId: number; mediaId: string }[] = [];
   const cfg = messages.length ? await whatsappConfig() : null;
   for (const m of messages) {
-    if (!m.text) continue;
+    if (!m.text && !m.audio) continue;
     const { conversation } = await getOrCreateConversation(m.from, "whatsapp", m.name);
-    const saved = await recordIncoming(conversation.id, m.text, m.id);
+    const saved = await recordIncoming(conversation.id, m.text, m.id, m.audio ? { kind: "voice" } : {});
     if (!saved) continue; // duplicate delivery from Meta
     if (cfg) await markReadAndTyping(cfg, m.id);
+    if (m.audio) voices.push({ messageId: saved.id, conversationId: conversation.id, mediaId: m.audio.id });
     toAnswer.add(conversation.id);
   }
 
-  // Answer after responding 200, so Meta doesn't retry while the AI is thinking.
+  // Work after responding 200, so Meta doesn't retry while we download, transcribe and think.
   if (toAnswer.size) {
     after(async () => {
+      // Voice notes first: the assistant should read what the customer said
+      for (const v of voices) {
+        try {
+          if (!cfg) throw new Error("WhatsApp is not connected");
+          const media = await downloadMedia(cfg, v.mediaId);
+          await processVoiceNote({ messageId: v.messageId, conversationId: v.conversationId, audio: media.bytes, mimeType: media.mimeType });
+        } catch (e) {
+          console.error("[wasla] voice note download failed", e);
+        }
+      }
       await Promise.all([...toAnswer].map((id) => replyToCustomer(id).catch((e) => console.error("[wasla] reply failed", e))));
     });
   }

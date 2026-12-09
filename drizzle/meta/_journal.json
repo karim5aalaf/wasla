@@ -15,6 +15,13 @@
       "when": 1796785628798,
       "tag": "0001_conversation_draft",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796841660383,
+      "tag": "0002_alerts_voice_reminders",
+      "breakpoints": true
     }
   ]
 }

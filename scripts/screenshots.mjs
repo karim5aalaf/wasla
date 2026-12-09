@@ -71,6 +71,28 @@ async function main() {
     await page.screenshot({ path: `${OUT}/${s.file}` });
     console.log("✓", s.file);
   }
+  // Arabic (right-to-left) dashboard
+  await page.setCookie({ name: "wasla_lang", value: "ar", url: BASE });
+  for (const [file, path, height] of [
+    ["overview-ar.png", "/dashboard", 1250],
+    ["inbox-ar.png", `/dashboard/inbox?c=${conv?.id ?? 1}`, 900],
+  ]) {
+    await page.setViewport({ width: 1440, height, deviceScaleFactor: 1 });
+    await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+    await new Promise((r) => setTimeout(r, 1800));
+    await page.screenshot({ path: `${OUT}/${file}` });
+    console.log("✓", file);
+  }
+  // Phone views, Arabic and English
+  for (const lang of ["ar", "en"]) {
+    await page.setCookie({ name: "wasla_lang", value: lang, url: BASE });
+    await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await page.goto(`${BASE}/dashboard/inbox?c=${conv?.id ?? 1}`, { waitUntil: "networkidle0" });
+    await new Promise((r) => setTimeout(r, 1800));
+    await page.screenshot({ path: `${OUT}/mobile-chat-${lang}.png` });
+    console.log("✓", `mobile-chat-${lang}.png`);
+  }
+  await page.setCookie({ name: "wasla_lang", value: "en", url: BASE });
   await browser.close();
 }
 

@@ -3,14 +3,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageBody, PageHeader } from "@/components/page-header";
+import { Phone } from "@/components/phone";
 import { OrderStatusBadge } from "@/components/status-badge";
 import { money } from "@/lib/format";
+import { formatDateTime, type TKey } from "@/lib/i18n/core";
+import { getT } from "@/lib/i18n/server";
 import { allowedNext, getOrderWithItems } from "@/lib/store";
 import { StatusActions } from "./status-actions";
 
-export const metadata: Metadata = { title: "Order" };
+export async function generateMetadata({ params }: PageProps<"/dashboard/orders/[id]">): Promise<Metadata> {
+  const { t } = await getT();
+  const order = await getOrderWithItems(Number((await params).id));
+  return { title: order ? t("order.title", { n: order.number }) : t("orders.title") };
+}
 
 export default async function OrderPage({ params }: PageProps<"/dashboard/orders/[id]">) {
+  const { t, locale } = await getT();
   const order = await getOrderWithItems(Number((await params).id));
   if (!order) notFound();
   const next = allowedNext(order.status);
@@ -18,21 +26,16 @@ export default async function OrderPage({ params }: PageProps<"/dashboard/orders
   return (
     <>
       <PageHeader
-        title={`Order #${order.number}`}
-        description={
-          <>
-            Placed {order.createdAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} via{" "}
-            {order.source === "simulator" ? "a test chat" : order.source === "whatsapp" ? "WhatsApp" : "the dashboard"}
-          </>
-        }
+        title={t("order.title", { n: order.number })}
+        description={t("order.placed", { date: formatDateTime(order.createdAt, locale), source: t(`order.via.${order.source}` as TKey) })}
         actions={
           <>
             <Link href="/dashboard/orders" className="btn-ghost">
-              <ArrowLeft className="size-4" /> All orders
+              <ArrowLeft className="size-4 rtl:rotate-180" /> {t("order.all")}
             </Link>
             {order.conversationId && (
               <Link href={`/dashboard/inbox?c=${order.conversationId}`} className="btn-secondary">
-                <MessageCircle className="size-4" /> Open chat
+                <MessageCircle className="size-4" /> {t("order.openChat")}
               </Link>
             )}
           </>
@@ -42,7 +45,7 @@ export default async function OrderPage({ params }: PageProps<"/dashboard/orders
         <div className="space-y-6">
           <section className="card">
             <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3">
-              <h2 className="font-semibold">Items</h2>
+              <h2 className="font-semibold">{t("order.items")}</h2>
               <OrderStatusBadge status={order.status} />
             </div>
             <ul className="divide-y divide-zinc-100">
@@ -56,13 +59,11 @@ export default async function OrderPage({ params }: PageProps<"/dashboard/orders
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{it.name}</p>
-                    <p className="text-sm text-zinc-500">
-                      {[it.size && `Size ${it.size}`, it.color, it.sku].filter(Boolean).join(" · ")}
-                    </p>
+                    <p className="text-sm text-zinc-500">{[it.size && t("order.size", { s: it.size }), it.color, it.sku].filter(Boolean).join(" · ")}</p>
                   </div>
-                  <div className="text-right text-sm">
+                  <div className="text-end text-sm">
                     <p className="font-medium tabular-nums">{money(it.unitPrice * it.quantity, order.currency)}</p>
-                    <p className="text-zinc-500">
+                    <p className="text-zinc-500" dir="ltr">
                       {it.quantity} × {money(it.unitPrice, order.currency)}
                     </p>
                   </div>
@@ -71,65 +72,63 @@ export default async function OrderPage({ params }: PageProps<"/dashboard/orders
             </ul>
             <dl className="space-y-1.5 border-t border-zinc-200 px-5 py-4 text-sm">
               <div className="flex justify-between">
-                <dt className="text-zinc-500">Subtotal</dt>
+                <dt className="text-zinc-500">{t("order.subtotal")}</dt>
                 <dd className="tabular-nums">{money(order.subtotal, order.currency)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-zinc-500">Delivery</dt>
-                <dd className="tabular-nums">{order.shippingFee === 0 ? "Free" : money(order.shippingFee, order.currency)}</dd>
+                <dt className="text-zinc-500">{t("order.delivery")}</dt>
+                <dd className="tabular-nums">{order.shippingFee === 0 ? t("common.free") : money(order.shippingFee, order.currency)}</dd>
               </div>
               <div className="flex justify-between pt-1.5 text-base font-semibold">
-                <dt>Total</dt>
+                <dt>{t("order.total")}</dt>
                 <dd className="tabular-nums">{money(order.total, order.currency)}</dd>
               </div>
               <div className="flex justify-between text-zinc-500">
-                <dt>Payment</dt>
-                <dd>{order.paymentMethod === "cash_on_delivery" ? "Cash on delivery" : order.paymentMethod}</dd>
+                <dt>{t("order.payment")}</dt>
+                <dd>{order.paymentMethod === "cash_on_delivery" ? t("order.cod") : order.paymentMethod}</dd>
               </div>
             </dl>
           </section>
           {order.status === "cancelled" && order.cancelReason && (
             <p className="rounded-lg bg-zinc-100 px-4 py-3 text-sm text-zinc-700">
-              <strong>Cancelled:</strong> {order.cancelReason}
+              <strong>{t("order.cancelled")}</strong> <span dir="auto">{order.cancelReason}</span>
             </p>
           )}
         </div>
 
         <div className="space-y-6">
           <section className="card p-5">
-            <h2 className="mb-3 font-semibold">Update status</h2>
-            {next.length === 0 ? (
-              <p className="text-sm text-zinc-500">This order is {order.status}. No further changes.</p>
-            ) : (
-              <StatusActions id={order.id} next={next} />
-            )}
+            <h2 className="mb-3 font-semibold">{t("order.update")}</h2>
+            {next.length === 0 ? <p className="text-sm text-zinc-500">{t("order.final", { s: t(`status.${order.status}` as TKey) })}</p> : <StatusActions id={order.id} next={next} />}
           </section>
           <section className="card p-5">
-            <h2 className="mb-3 font-semibold">Delivery details</h2>
+            <h2 className="mb-3 font-semibold">{t("order.details")}</h2>
             <dl className="space-y-3 text-sm">
               <div>
-                <dt className="text-xs text-zinc-500">Name</dt>
-                <dd className="font-medium">{order.customerName}</dd>
+                <dt className="text-xs text-zinc-500">{t("order.name")}</dt>
+                <dd className="font-medium" dir="auto">
+                  {order.customerName}
+                </dd>
               </div>
               <div>
-                <dt className="text-xs text-zinc-500">Phone</dt>
+                <dt className="text-xs text-zinc-500">{t("order.phone")}</dt>
                 <dd>
                   <a className="text-brand-700 hover:underline" href={`https://wa.me/${order.phone}`} target="_blank" rel="noreferrer">
-                    +{order.phone}
+                    <Phone phone={order.phone} />
                   </a>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-zinc-500">City</dt>
-                <dd>{order.city}</dd>
+                <dt className="text-xs text-zinc-500">{t("order.city")}</dt>
+                <dd dir="auto">{order.city}</dd>
               </div>
               <div>
-                <dt className="text-xs text-zinc-500">Address</dt>
+                <dt className="text-xs text-zinc-500">{t("order.address")}</dt>
                 <dd dir="auto">{order.address}</dd>
               </div>
               {order.notes && (
                 <div>
-                  <dt className="text-xs text-zinc-500">Notes</dt>
+                  <dt className="text-xs text-zinc-500">{t("order.notes")}</dt>
                   <dd dir="auto">{order.notes}</dd>
                 </div>
               )}

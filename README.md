@@ -10,23 +10,33 @@ Wasla answers a store's customers on WhatsApp in Arabic and English. It recommen
 - Chat in any language or dialect (Egyptian, Gulf or formal Arabic, English, Franco-Arabic). The assistant replies in the same one.
 - Ask for products in their own words, like *"a black evening dress in M under $100"*. The assistant searches the catalog and sends photos with prices.
 - Order inside the chat: size, colour, quantity, delivery address, a clear summary with delivery fee and total, then confirmation.
+- **Send voice notes** instead of typing. The assistant listens, writes the message down for the team, and answers it.
 - Ask "where is my order?", cancel an order, or ask about returns, delivery and payment.
 - Ask for a person at any time.
+- Get **one friendly reminder** a few hours after receiving a price summary without confirming (only inside WhatsApp's 24-hour window). Replying "confirm" places the order.
 
 **For the store team (dashboard)**
-- **Live inbox**: every conversation in real time. Take over from the AI with one click, reply manually, hand back to the AI, add private notes.
+- **Arabic or English dashboard** with a one-click switch; Arabic is fully right-to-left. Works on phones.
+- **Alerts**: a sound, a desktop notification and a pop-up card for every new order and every chat that needs the team, even when the tab is in the background.
+- **Live inbox**: every conversation in real time. Take over from the AI with one click, reply manually, hand back to the AI, add private notes. Voice notes can be played back next to their transcript.
 - **Orders**: confirm, ship, deliver or cancel. The customer gets a WhatsApp message at each step (Arabic or English, matching the customer). Cancelling puts the stock back. CSV export.
 - **Products**: add and edit with photo upload, hide items from the AI, low-stock filter. Import from **CSV/Excel, Shopify, WooCommerce or a WEARSO store** (my e-commerce project).
 - **Knowledge**: store policies and FAQ the assistant answers from. It never invents a policy; if something isn't written, it hands the chat to the team.
 - **Try the assistant**: a WhatsApp-style simulator to test everything without a phone number.
-- **Overview**: revenue, orders, conversion, best sellers, AI reply time, and how many chats the AI handled alone.
-- **Settings**: store facts (currency, delivery fee, free-delivery threshold, delivery time, payment), assistant name, tone, language and extra instructions, AI provider and model, WhatsApp connection, team accounts with owner/agent roles.
+- **Overview**: revenue, orders, conversion, best sellers, AI reply time, how many chats the AI handled alone, and how many sales the basket reminders won back.
+- **Settings**: store facts (currency chosen from a list, delivery fee, free-delivery threshold, delivery time, payment), assistant name, tone, language and extra instructions, voice notes and reminders on/off, AI provider, model and backup model, WhatsApp connection, team accounts with owner/agent roles.
 
 ## Screenshots
 
-**A real conversation** (Google Gemini 3.5 Flash Lite): an Egyptian customer asks for a black evening dress in M, gets the photo and price, gives her address, confirms, and later asks where her order is.
+**A real voice note** (Google Gemini 3.5 Flash Lite): the customer asks out loud for a leather wallet for his brother. The assistant transcribes it, finds the wallet and sends its photo and price.
 
-![A real conversation in the simulator](docs/screenshots/simulator.png)
+![A real voice-note conversation in the simulator](docs/screenshots/simulator.png)
+
+**Arabic dashboard**, right-to-left, on desktop and on a phone:
+
+| | |
+|---|---|
+| ![Arabic overview](docs/screenshots/overview-ar.png) | ![Arabic inbox on a phone](docs/screenshots/mobile-chat-ar.png) |
 
 | Live inbox | Order details |
 |---|---|
@@ -60,6 +70,8 @@ flowchart LR
 4. **The AI can't invent an order.** When it quotes a basket, the basket is saved on the server; on confirmation, `create_order` orders exactly that basket. Every reply is checked before it is sent: if it claims an order was placed or mentions an order number that doesn't exist for this customer, it is blocked and the AI is corrected once; if it still gets it wrong, the chat goes to the team. (This guard exists because a model did exactly that during testing.)
 5. **Limits and outages:** when a provider is over its rate limit, Wasla waits as long as the provider asks and continues; if the main model stays busy, it switches to the **backup model**. Only if everything fails does the customer get a polite "a team member will reply" message and the chat moves to the team. A customer is never left without an answer.
 6. Replies are converted to WhatsApp formatting (`*bold*`, bullets), and on the last allowed step the model must answer in words, so it can't loop on tools forever.
+7. **Voice notes:** the webhook downloads the audio from Meta, Gemini or OpenAI transcribes it in the speaker's own dialect, and the transcript becomes the customer's message (Claude can't hear audio, so Wasla uses whichever Gemini/OpenAI key is saved).
+8. **Basket reminders:** a timer checks every 5 minutes for baskets that were quoted but not confirmed. Each gets exactly one reminder, in the customer's language, only while WhatsApp still allows free messages. On serverless hosts, call `/api/cron/reminders` with `Authorization: Bearer $CRON_SECRET` instead.
 
 ## Tech stack
 
@@ -71,7 +83,8 @@ flowchart LR
 | AI | Anthropic SDK (Claude), OpenAI SDK, Google GenAI SDK, behind one provider interface |
 | WhatsApp | Meta WhatsApp Cloud API (official) |
 | Auth | Email + password (bcrypt), signed HTTP-only session cookie (JWT), owner/agent roles |
-| Tests | Vitest (35 tests): store logic and search, AI tools, the full assistant loop with a scripted fake model, the order-claim guard, backup-model switching, rate-limit handling, webhook parsing and signatures, CSV import |
+| Languages | Own lightweight i18n: English and Arabic dictionaries (checked to have the same keys), right-to-left layout with logical CSS, system notes stored as keys so each reader sees their own language |
+| Tests | Vitest (44 tests): store logic and search, AI tools, the full assistant loop with a scripted fake model, the order-claim guard, backup-model switching, rate-limit handling, voice-note transcription, basket reminders, translations, webhook parsing and signatures, CSV import |
 
 ## Getting started
 
@@ -144,6 +157,9 @@ src/
     agent.ts                runs the assistant for a conversation (one run at a time per chat)
     ai/                     provider interface + Claude, OpenAI and Gemini adapters, tools, system prompt,
                             guard.ts (blocks invented orders, WhatsApp formatting)
+    voice.ts                voice notes: save, pick an AI that can listen, transcribe
+    reminders.ts            one reminder per unconfirmed basket (run by instrumentation.ts)
+    i18n/                   English + Arabic dictionaries, translation helpers
     store.ts                catalog search, pricing, orders, stock
     whatsapp.ts             Cloud API client, webhook parsing, signature verification
     messaging.ts            saving and delivering messages (24-hour window aware)

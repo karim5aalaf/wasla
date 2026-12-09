@@ -1,5 +1,5 @@
 import { ApiError, FunctionCallingConfigMode, GoogleGenAI, ThinkingLevel, type Content, type Part } from "@google/genai";
-import { MAX_STEPS, ProviderError, tooManySteps, type Provider, type RunInput, type RunResult } from "./types";
+import { MAX_STEPS, ProviderError, tooManySteps, TRANSCRIBE_PROMPT, type Provider, type RunInput, type RunResult } from "./types";
 
 /** Gemini says how long to wait, e.g. "retryDelay":"16s" or "Please retry in 16.6s". */
 export function retryDelayMs(message: string): number | undefined {
@@ -122,6 +122,29 @@ export const gemini: Provider = {
       contents.push({ role: "user", parts });
     }
     throw tooManySteps(result.toolCalls);
+  },
+
+  async transcribe({ apiKey, model, audio, mimeType }) {
+    const ai = new GoogleGenAI({ apiKey });
+    try {
+      const response = await withRetry(
+        () =>
+          ai.models.generateContent({
+            model,
+            contents: [
+              {
+                role: "user",
+                parts: [{ inlineData: { mimeType: mimeType.split(";")[0], data: audio.toString("base64") } }, { text: TRANSCRIBE_PROMPT }],
+              },
+            ],
+            config: /^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {},
+          }),
+        { waitedMs: 0 },
+      );
+      return (response.text ?? "").trim();
+    } catch (err) {
+      wrap(err);
+    }
   },
 
   async listModels(apiKey: string) {

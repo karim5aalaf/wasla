@@ -5,13 +5,18 @@ import { db, schema } from "@/db";
 import { PageBody, PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth";
 import { DEMO_MODE } from "@/lib/demo";
+import { getT } from "@/lib/i18n/server";
 import { getSettings, secretStatus } from "@/lib/settings";
 import { SettingsTabs } from "./tabs";
 
-export const metadata: Metadata = { title: "Settings" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("settings.title") };
+}
 
 export default async function SettingsPage({ searchParams }: PageProps<"/dashboard/settings">) {
   const me = await requireUser();
+  const { t } = await getT();
   const { tab } = await searchParams;
   const [store, ai, whatsapp, secrets, users] = await Promise.all([
     getSettings("store"),
@@ -25,7 +30,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
 
   return (
     <>
-      <PageHeader title="Settings" description="Your store, the AI assistant, the WhatsApp connection and your team." />
+      <PageHeader title={t("settings.title")} description={t("settings.description")} />
       <PageBody>
         <SettingsTabs
           initialTab={typeof tab === "string" ? tab : "store"}

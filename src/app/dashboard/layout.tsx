@@ -15,7 +15,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
   ]);
 
   return (
-    <div className="flex min-h-screen flex-1">
+    <div className="flex min-h-screen flex-1 flex-col overflow-x-clip lg:flex-row">
       <Sidebar user={user} counts={{ inbox: Number(inbox.n), orders: Number(pending.n) }} demo={DEMO_MODE} />
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>

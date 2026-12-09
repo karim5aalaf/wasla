@@ -1,10 +1,12 @@
 "use client";
 
-import { ArrowLeft, Loader2, MoreVertical, RotateCcw, Send, Settings2, Sparkles, Video } from "lucide-react";
+import { ArrowLeft, Loader2, Mic, MoreVertical, RotateCcw, Send, Settings2, Sparkles, Trash2, Video } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatBubble, TypingBubble } from "@/components/chat-bubble";
+import { useT } from "@/lib/i18n/client";
 import type { MessageDTO } from "@/lib/serialize";
+import { toWav } from "@/lib/wav";
 
 const SAMPLES = [
   "السلام عليكم، عندكم فساتين سهرة؟",
@@ -36,6 +38,8 @@ interface Detail {
   messages: MessageDTO[];
 }
 
+const PROVIDER_NAME: Record<string, string> = { claude: "Claude", openai: "OpenAI", gemini: "Gemini" };
+
 export function Simulator({
   storeName,
   assistantName,
@@ -49,6 +53,7 @@ export function Simulator({
   enabled: boolean;
   provider: string;
 }) {
+  const { t } = useT();
   const [identity, setIdentity] = useState<{ phone: string; name: string; convId: number | null }>(() => loadIdentity());
   const { phone, name, convId } = identity;
   // Messages are stored together with the chat they belong to, so switching chats never shows stale messages.
@@ -60,38 +65,37 @@ export function Simulator({
   const [error, setError] = useState<string | null>(null);
   const [sentAt, setSentAt] = useState(0);
   const [now, setNow] = useState(0);
-  const lastId = useRef<{ convId: number | null; id: number }>({ convId: null, id: 0 });
   const bottom = useRef<HTMLDivElement>(null);
+
+  // Voice recording
+  const recorder = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const [recording, setRecording] = useState<{ startedAt: number } | null>(null);
+  const [recSeconds, setRecSeconds] = useState(0);
 
   useEffect(() => {
     localStorage.setItem("wasla-sim", JSON.stringify(identity));
   }, [identity]);
 
+  /** Fetch the whole chat; cheap enough for a test chat and picks up voice-note transcripts. */
   const poll = useCallback(async () => {
     if (!convId) return;
-    if (lastId.current.convId !== convId) lastId.current = { convId, id: 0 };
-    const after = lastId.current.id;
-    const res = await fetch(`/api/conversations/${convId}${after ? `?after=${after}` : ""}`);
+    const res = await fetch(`/api/conversations/${convId}`);
     if (res.status === 404) {
       setIdentity((s) => ({ ...s, convId: null }));
       return;
     }
     if (!res.ok) return;
     const d: Detail = await res.json();
-    if (d.messages.length) lastId.current.id = Math.max(after, ...d.messages.map((m) => m.id));
-    setChat((prev) => {
-      const base = prev.convId === convId && after ? prev.messages : [];
-      const known = new Set(base.map((m) => m.id));
-      return { convId, mode: d.conversation.mode, messages: [...base, ...d.messages.filter((m) => !known.has(m.id))] };
-    });
+    setChat({ convId, mode: d.conversation.mode, messages: d.messages });
   }, [convId]);
 
   useEffect(() => {
     const first = setTimeout(poll, 0);
-    const t = setInterval(poll, 1500);
+    const timer = setInterval(poll, 1500);
     return () => {
       clearTimeout(first);
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [poll]);
 
@@ -99,16 +103,26 @@ export function Simulator({
   const last = [...messages].reverse().find((m) => m.role !== "system");
   const awaiting = mode === "ai" && ready && last?.role === "customer";
   useEffect(() => {
-    if (!awaiting) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [awaiting]);
+    if (!awaiting && !recording) return;
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      if (recording) setRecSeconds(Math.floor((Date.now() - recording.startedAt) / 1000));
+    }, 500);
+    return () => clearInterval(timer);
+  }, [awaiting, recording]);
   const slow = awaiting && sentAt > 0 && now - sentAt > 45_000;
 
   useEffect(() => {
     const box = bottom.current?.parentElement;
     if (box) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
   }, [messages.length, awaiting]);
+
+  const afterSend = async (conversationId: number) => {
+    setSentAt(Date.now());
+    setNow(Date.now());
+    if (conversationId !== convId) setIdentity((s) => ({ ...s, convId: conversationId }));
+    else await poll();
+  };
 
   const send = async (body: string) => {
     if (!body.trim() || sending) return;
@@ -121,23 +135,71 @@ export function Simulator({
         body: JSON.stringify({ phone, name, text: body }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Could not send");
+      if (!res.ok) throw new Error(json.error || t("sim.couldNotSend"));
       setText("");
-      setSentAt(Date.now());
-      setNow(Date.now());
-      if (json.conversationId !== convId) setIdentity((s) => ({ ...s, convId: json.conversationId }));
-      else await poll();
+      await afterSend(json.conversationId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not send");
+      setError(e instanceof Error ? e.message : t("sim.couldNotSend"));
     } finally {
       setSending(false);
     }
   };
 
+  const startRecording = async () => {
+    setError(null);
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return setError(t("sim.micUnsupported"));
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      chunks.current = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
+      rec.start();
+      recorder.current = rec;
+      setRecSeconds(0);
+      setRecording({ startedAt: Date.now() });
+    } catch {
+      setError(t("sim.micDenied"));
+    }
+  };
+
+  const stopRecording = (sendIt: boolean) =>
+    new Promise<void>((resolve) => {
+      const rec = recorder.current;
+      if (!rec) return resolve();
+      rec.onstop = async () => {
+        rec.stream.getTracks().forEach((tr) => tr.stop());
+        recorder.current = null;
+        const duration = recording ? Date.now() - recording.startedAt : 0;
+        setRecording(null);
+        if (!sendIt) return resolve();
+        if (duration < 800) {
+          setError(t("sim.voiceTooShort"));
+          return resolve();
+        }
+        setSending(true);
+        try {
+          const wav = await toWav(new Blob(chunks.current, { type: rec.mimeType }));
+          const form = new FormData();
+          form.set("audio", wav, "voice.wav");
+          form.set("phone", phone);
+          form.set("name", name);
+          const res = await fetch("/api/simulator/voice", { method: "POST", body: form });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error || t("sim.couldNotSend"));
+          await afterSend(json.conversationId);
+        } catch (e) {
+          setError(e instanceof Error ? e.message : t("sim.couldNotSend"));
+        } finally {
+          setSending(false);
+          resolve();
+        }
+      };
+      rec.stop();
+    });
+
   const reset = async () => {
-    if (!confirm("Start a new test chat? The messages are deleted; any orders stay in your dashboard.")) return;
+    if (!confirm(t("sim.confirmNew"))) return;
     await fetch(`/api/simulator?phone=${encodeURIComponent(phone)}`, { method: "DELETE" });
-    lastId.current = { convId, id: 0 };
     setChat({ convId, mode: "ai", messages: [] });
     await poll();
   };
@@ -148,57 +210,82 @@ export function Simulator({
       <div className="mx-auto w-full max-w-[420px]">
         <div className="overflow-hidden rounded-[2.2rem] border-[10px] border-zinc-900 bg-zinc-900 shadow-2xl">
           <div className="flex items-center gap-3 bg-[#008069] px-3 py-2.5 text-white">
-            <ArrowLeft className="size-5 opacity-90" />
+            <ArrowLeft className="size-5 opacity-90 rtl:rotate-180" />
             <div className="flex size-9 items-center justify-center rounded-full bg-white/20 text-sm font-semibold">{storeName.slice(0, 1)}</div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] leading-tight font-medium">{storeName}</p>
-              <p className="text-xs text-white/80">{awaiting ? "typing…" : "online"}</p>
+              <p className="text-xs text-white/80">{awaiting ? t("sim.typing") : t("sim.online")}</p>
             </div>
             <Video className="size-5 opacity-90" />
             <MoreVertical className="size-5 opacity-90" />
           </div>
-          <div className="wa-pattern h-[560px] overflow-y-auto px-3 py-3">
-            <div className="mx-auto mb-3 w-fit max-w-[90%] rounded-lg bg-[#fff5c4] px-3 py-1.5 text-center text-[11.5px] text-zinc-700">
-              🔒 Test chat. Messages go to your AI assistant, {assistantName}.
-            </div>
+          <div className="wa-pattern h-[min(560px,65dvh)] overflow-y-auto px-3 py-3">
+            <div className="mx-auto mb-3 w-fit max-w-[90%] rounded-lg bg-[#fff5c4] px-3 py-1.5 text-center text-[11.5px] text-zinc-700">{t("sim.banner", { name: assistantName })}</div>
             {messages
               .filter((m) => m.role !== "system")
               .map((m) => (
                 <ChatBubble key={m.id} m={m} perspective="customer" />
               ))}
             {awaiting && <TypingBubble />}
-            {slow && <p className="my-2 text-center text-xs text-zinc-600">Still thinking… the AI provider is slow right now.</p>}
+            {slow && <p className="my-2 text-center text-xs text-zinc-600">{t("sim.slow")}</p>}
             <div ref={bottom} />
           </div>
-          <form
-            className="flex items-end gap-2 bg-[#f0f2f5] px-2 py-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(text);
-            }}
-          >
-            <textarea
-              dir="auto"
-              rows={1}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  send(text);
-                }
+          {recording ? (
+            <div className="flex items-center gap-2 bg-[#f0f2f5] px-2 py-2">
+              <button type="button" onClick={() => stopRecording(false)} className="flex size-10 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-200" aria-label={t("sim.cancelRecording")}>
+                <Trash2 className="size-5" />
+              </button>
+              <div className="flex flex-1 items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm text-zinc-700">
+                <span className="size-2.5 animate-pulse rounded-full bg-red-500" />
+                <span dir="ltr" className="tabular-nums">
+                  {Math.floor(recSeconds / 60)}:{String(recSeconds % 60).padStart(2, "0")}
+                </span>
+                <span className="truncate text-xs text-zinc-500">{t("sim.recording")}</span>
+              </div>
+              <button type="button" onClick={() => stopRecording(true)} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#008069] text-white" aria-label={t("inbox.send")}>
+                <Send className="size-4 rtl:-scale-x-100" />
+              </button>
+            </div>
+          ) : (
+            <form
+              className="flex items-end gap-2 bg-[#f0f2f5] px-2 py-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                send(text);
               }}
-              placeholder="Message"
-              className="max-h-28 min-h-[40px] flex-1 resize-none rounded-full border-0 bg-white px-4 py-2.5 text-[15px] focus:ring-0 focus:outline-none"
-            />
-            <button
-              disabled={!text.trim() || sending}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#008069] text-white disabled:opacity-60"
-              aria-label="Send"
             >
-              {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-            </button>
-          </form>
+              <textarea
+                dir="auto"
+                rows={1}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send(text);
+                  }
+                }}
+                placeholder={t("sim.placeholder")}
+                className="max-h-28 min-h-[40px] flex-1 resize-none rounded-full border-0 bg-white px-4 py-2.5 text-[15px] focus:ring-0 focus:outline-none"
+              />
+              {text.trim() ? (
+                <button disabled={sending} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#008069] text-white disabled:opacity-60" aria-label={t("inbox.send")}>
+                  {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4 rtl:-scale-x-100" />}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={startRecording}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#008069] text-white disabled:opacity-60"
+                  aria-label={t("sim.record")}
+                  title={t("sim.record")}
+                >
+                  {sending ? <Loader2 className="size-4 animate-spin" /> : <Mic className="size-5" />}
+                </button>
+              )}
+            </form>
+          )}
         </div>
         {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       </div>
@@ -207,33 +294,29 @@ export function Simulator({
       <div className="space-y-5">
         {!ready && (
           <div className="card border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <p className="font-semibold">{enabled ? "The assistant needs an API key" : "The assistant is switched off"}</p>
-            <p className="mt-1">
-              {enabled
-                ? `Add your ${provider === "claude" ? "Claude" : provider === "openai" ? "OpenAI" : "Gemini"} API key in Settings → AI, then come back. Until then, customers get a polite "a team member will reply" message and the chat goes to your inbox.`
-                : "Turn it on in Settings → AI. While it's off, every chat waits for your team in the inbox."}
-            </p>
+            <p className="font-semibold">{enabled ? t("sim.needsKey") : t("sim.off")}</p>
+            <p className="mt-1">{enabled ? t("sim.needsKeyBody", { provider: PROVIDER_NAME[provider] ?? provider }) : t("sim.offBody")}</p>
             <Link href="/dashboard/settings?tab=ai" className="btn-secondary mt-3">
-              <Settings2 className="size-4" /> Open AI settings
+              <Settings2 className="size-4" /> {t("sim.openAiSettings")}
             </Link>
           </div>
         )}
 
         {mode === "human" && (
           <div className="card border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
-            This chat was handed to your team, so the AI won&apos;t answer.{" "}
+            {t("sim.handed")}{" "}
             {convId && (
               <Link className="font-medium underline" href={`/dashboard/inbox?c=${convId}`}>
-                Reply from the inbox
+                {t("sim.replyFromInbox")}
               </Link>
             )}{" "}
-            or start a new test chat.
+            {t("sim.orNew")}
           </div>
         )}
 
         <div className="card p-5">
           <h2 className="flex items-center gap-2 font-semibold">
-            <Sparkles className="size-4 text-brand-600" /> Try these
+            <Sparkles className="size-4 text-brand-600" /> {t("sim.tryThese")}
           </h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {SAMPLES.map((s) => (
@@ -241,21 +324,30 @@ export function Simulator({
                 {s}
               </button>
             ))}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-brand-300 px-3 py-1.5 text-sm text-brand-800">
+              <Mic className="size-3.5" /> {t("sim.record")}
+            </span>
           </div>
         </div>
 
         <div className="card p-5">
-          <h2 className="font-semibold">Test customer</h2>
-          <p className="mt-1 text-sm text-zinc-500">Change the number to test as a new customer. Each number has its own chat and order history.</p>
+          <h2 className="font-semibold">{t("sim.customer")}</h2>
+          <p className="mt-1 text-sm text-zinc-500">{t("sim.customerSub")}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="label" htmlFor="sim-name">Name</label>
-              <input id="sim-name" className="input" value={name} onChange={(e) => setIdentity((s) => ({ ...s, name: e.target.value }))} />
+              <label className="label" htmlFor="sim-name">
+                {t("sim.name")}
+              </label>
+              <input id="sim-name" dir="auto" className="input" value={name} onChange={(e) => setIdentity((s) => ({ ...s, name: e.target.value }))} />
             </div>
             <div>
-              <label className="label" htmlFor="sim-phone">WhatsApp number</label>
+              <label className="label" htmlFor="sim-phone">
+                {t("sim.number")}
+              </label>
               <input
                 id="sim-phone"
+                dir="ltr"
+                inputMode="numeric"
                 className="input"
                 value={phone}
                 onChange={(e) => {
@@ -267,11 +359,11 @@ export function Simulator({
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <button className="btn-secondary" onClick={reset}>
-              <RotateCcw className="size-4" /> New test chat
+              <RotateCcw className="size-4" /> {t("sim.newChat")}
             </button>
             {convId && (
               <Link className="btn-ghost" href={`/dashboard/inbox?c=${convId}`}>
-                See it in the inbox
+                {t("sim.seeInbox")}
               </Link>
             )}
           </div>

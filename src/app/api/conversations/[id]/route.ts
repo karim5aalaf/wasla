@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import { replyToCustomer } from "@/lib/agent";
 import { apiUser } from "@/lib/auth";
 import { addSystemNote } from "@/lib/messaging";
+import { note } from "@/lib/notes";
 import { messageDTO } from "@/lib/serialize";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -94,12 +95,12 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     await db.update(schema.customers).set({ notes, updatedAt: new Date() }).where(eq(schema.customers.id, conversation.customerId));
 
   if (mode && mode !== conversation.mode) {
-    await addSystemNote(id, mode === "human" ? `${user.name} took over the conversation.` : `${user.name} handed the conversation back to the assistant.`);
+    await addSystemNote(id, note(mode === "human" ? "note.tookOver" : "note.handedBack", { name: user.name }));
     // If the customer is waiting for an answer, let the assistant reply now.
     if (mode === "ai") after(() => replyToCustomer(id).catch((e) => console.error("[wasla] reply failed", e)));
   }
   if (status && status !== conversation.status)
-    await addSystemNote(id, status === "resolved" ? `${user.name} marked the conversation as resolved.` : `${user.name} reopened the conversation.`);
+    await addSystemNote(id, note(status === "resolved" ? "note.resolved" : "note.reopened", { name: user.name }));
 
   return Response.json({ ok: true });
 }

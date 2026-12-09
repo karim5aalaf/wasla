@@ -9,6 +9,7 @@ export function setupTestDatabase(name: string) {
   for (const f of [file, `${file}-wal`, `${file}-shm`]) rmSync(f, { force: true });
   process.env.DATABASE_URL = `file:${file.replace(/\\/g, "/")}`;
   process.env.APP_SECRET = "test-secret-test-secret-test-secret-1234";
+  process.env.UPLOAD_DIR = path.join(dir, "uploads");
 }
 
 export async function migrateAndSeed() {

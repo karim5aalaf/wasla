@@ -30,7 +30,7 @@ const body = {
             messages: [
               { id: "wamid.1", from: "201000000001", timestamp: "1765000000", type: "text", text: { body: "Hi" } },
               { id: "wamid.2", from: "201000000001", type: "interactive", interactive: { button_reply: { title: "Yes" } } },
-              { id: "wamid.3", from: "201000000001", type: "audio" },
+              { id: "wamid.3", from: "201000000001", type: "audio", audio: { id: "media-77", mime_type: "audio/ogg; codecs=opus", voice: true } },
             ],
             statuses: [{ id: "wamid.out", status: "read" }],
           },
@@ -43,7 +43,8 @@ const body = {
 describe("WhatsApp webhook", () => {
   it("parses messages, contact names and statuses", () => {
     const r = parseWebhook(body, "111");
-    expect(r.messages.map((m) => m.text)).toEqual(["Hi", "Yes", "[The customer sent a voice note]"]);
+    expect(r.messages.map((m) => m.text)).toEqual(["Hi", "Yes", ""]);
+    expect(r.messages[2].audio).toEqual({ id: "media-77", mimeType: "audio/ogg; codecs=opus" });
     expect(r.messages[0].name).toBe("Mona");
     expect(r.messages[0].timestamp).toBe(1765000000000);
     expect(r.statuses).toEqual([{ id: "wamid.out", status: "read", error: undefined }]);
