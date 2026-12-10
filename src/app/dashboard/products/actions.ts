@@ -56,6 +56,8 @@ export async function saveProduct(id: number | null, _prev: FormState, form: For
   let imageUrl = d.imageUrl || null;
   const file = form.get("image");
   if (file instanceof File && file.size > 0) {
+    // Hosted demos have no lasting disk for uploads
+    if (DEMO_MODE) return { error: t("demo.noUpload"), fieldErrors: { image: t("demo.noUpload") } };
     try {
       imageUrl = await saveImage(file);
     } catch (e) {

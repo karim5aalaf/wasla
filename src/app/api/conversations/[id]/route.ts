@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { replyToCustomer } from "@/lib/agent";
 import { apiUser } from "@/lib/auth";
+import { demoAiLimit } from "@/lib/demo-limits";
 import { addSystemNote } from "@/lib/messaging";
 import { note } from "@/lib/notes";
 import { messageDTO } from "@/lib/serialize";
@@ -97,7 +98,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   if (mode && mode !== conversation.mode) {
     await addSystemNote(id, note(mode === "human" ? "note.tookOver" : "note.handedBack", { name: user.name }));
     // If the customer is waiting for an answer, let the assistant reply now.
-    if (mode === "ai") after(() => replyToCustomer(id).catch((e) => console.error("[wasla] reply failed", e)));
+    if (mode === "ai" && !(await demoAiLimit())) after(() => replyToCustomer(id).catch((e) => console.error("[wasla] reply failed", e)));
   }
   if (status && status !== conversation.status)
     await addSystemNote(id, note(status === "resolved" ? "note.resolved" : "note.reopened", { name: user.name }));

@@ -93,7 +93,7 @@ export function SettingsTabs(props: {
       <div className="max-w-3xl min-w-0 space-y-6">
         {!owner && tab !== "team" && <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">{t("settings.viewOnly")}</p>}
         {tab === "store" && <StoreTab initial={props.store} readOnly={!owner} />}
-        {tab === "ai" && <AiTab initial={props.ai} secrets={props.secrets} demo={props.demo} readOnly={!owner} />}
+        {tab === "ai" && <AiTab initial={props.ai} secrets={props.secrets} demo={props.demo} readOnly={!owner || props.demo} />}
         {tab === "whatsapp" && <WhatsAppTab initial={props.whatsapp} secrets={props.secrets} webhookUrl={props.webhookUrl} publicUrlSet={props.publicUrlSet} demo={props.demo} readOnly={!owner} />}
         {tab === "team" && <TeamTab users={props.users} me={props.me} demo={props.demo} />}
       </div>
@@ -497,6 +497,7 @@ function AiTab({ initial, secrets, demo, readOnly }: { initial: AiSettings; secr
         <button className="btn-primary" onClick={save} disabled={pending || readOnly}>
           {pending && <Loader2 className="size-4 animate-spin" />} {t("settings.ai.save")}
         </button>
+        {demo && <span className="text-xs text-zinc-500">{t("demo.aiLocked")}</span>}
         <Notice r={r} />
       </div>
     </>

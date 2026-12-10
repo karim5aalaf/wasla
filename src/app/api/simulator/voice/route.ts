@@ -3,6 +3,7 @@ import { replyToCustomer } from "@/lib/agent";
 import { apiUser } from "@/lib/auth";
 import { normalizePhone } from "@/lib/format";
 import { recordIncoming } from "@/lib/messaging";
+import { demoAiLimit } from "@/lib/demo-limits";
 import { allow } from "@/lib/rate-limit";
 import { getOrCreateConversation } from "@/lib/store";
 import { MAX_AUDIO } from "@/lib/uploads";
@@ -23,6 +24,9 @@ export async function POST(req: NextRequest) {
   if (!(file instanceof File) || file.size < 1000) return Response.json({ error: "The voice note is empty." }, { status: 400 });
   if (file.size > MAX_AUDIO) return Response.json({ error: "The voice note is too long." }, { status: 400 });
   if (phone.length < 6) return Response.json({ error: "Invalid phone number" }, { status: 400 });
+
+  const limited = await demoAiLimit();
+  if (limited) return Response.json({ error: limited }, { status: 429 });
 
   const audio = Buffer.from(await file.arrayBuffer());
   const { conversation } = await getOrCreateConversation(phone, "simulator", name || undefined);

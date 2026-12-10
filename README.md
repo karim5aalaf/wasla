@@ -84,7 +84,7 @@ flowchart LR
 | WhatsApp | Meta WhatsApp Cloud API (official) |
 | Auth | Email + password (bcrypt), signed HTTP-only session cookie (JWT), owner/agent roles |
 | Languages | Own lightweight i18n: English and Arabic dictionaries (checked to have the same keys), right-to-left layout with logical CSS, system notes stored as keys so each reader sees their own language |
-| Tests | Vitest (48 tests): store logic and search, AI tools, the full assistant loop with a scripted fake model, the order-claim guard, backup-model switching, rate-limit handling, voice-note transcription, basket reminders, translations, webhook parsing and signatures, CSV import and export safety, the sign-in limit |
+| Tests | Vitest (52 tests): store logic and search, AI tools, the full assistant loop with a scripted fake model, the order-claim guard, backup-model switching, rate-limit handling, voice-note transcription, basket reminders, translations, webhook parsing and signatures, CSV import and export safety, the sign-in limit, the public demo's limits and daily reset |
 
 ## Getting started
 
@@ -141,7 +141,10 @@ Any Node.js host works (Railway, Render, Fly.io, a VPS). Vercel works with a Tur
 
 Uploaded product photos are saved in `data/uploads`; on hosts without a persistent disk, use photo URLs instead.
 
-**Public demo mode:** set `DEMO_MODE=true` (before `npm run setup`, so the owner account is the demo login) to show the demo login on the sign-in page and make API keys, WhatsApp settings and team accounts read-only for visitors. Many visitors can share the demo login at once.
+**Public demo mode:** set `DEMO_MODE=true` (before `npm run setup`, so the owner account is the demo login) to run Wasla as a public demo. Many visitors can share the demo login at once. In demo mode:
+- the sign-in page shows the demo login, and AI settings, API keys, WhatsApp settings, team accounts and photo uploads are read-only;
+- AI use is capped so one shared key can't be used up: `DEMO_VISITOR_MESSAGES_PER_HOUR` per visitor (default 20) and `DEMO_MESSAGES_PER_DAY` for everyone together (default 150);
+- `/api/cron/reset-demo` (with `Authorization: Bearer <CRON_SECRET>`) puts the demo store back as it started. On Vercel, `vercel.json` runs it every night at 03:00 UTC. Give the AI key as an environment variable, because the reset also clears keys saved in Settings.
 
 ## Project structure
 

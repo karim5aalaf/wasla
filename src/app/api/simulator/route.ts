@@ -6,6 +6,7 @@ import { replyToCustomer } from "@/lib/agent";
 import { apiUser } from "@/lib/auth";
 import { normalizePhone } from "@/lib/format";
 import { recordIncoming } from "@/lib/messaging";
+import { demoAiLimit } from "@/lib/demo-limits";
 import { allow } from "@/lib/rate-limit";
 import { getOrCreateConversation } from "@/lib/store";
 
@@ -25,6 +26,8 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return Response.json({ error: "Invalid message" }, { status: 400 });
   if (!allow(`sim:${user.id}`, 20, 60_000))
     return Response.json({ error: "Slow down a little: at most 20 messages per minute." }, { status: 429 });
+  const limited = await demoAiLimit();
+  if (limited) return Response.json({ error: limited }, { status: 429 });
 
   const phone = normalizePhone(parsed.data.phone);
   if (phone.length < 6) return Response.json({ error: "Invalid phone number" }, { status: 400 });

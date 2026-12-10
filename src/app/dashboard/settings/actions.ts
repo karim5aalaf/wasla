@@ -8,6 +8,7 @@ import { providerKey, providers } from "@/lib/ai";
 import { ProviderError } from "@/lib/ai/types";
 import { hashPassword, requireOwner, requireUser, verifyPassword } from "@/lib/auth";
 import { DEMO_MODE } from "@/lib/demo";
+import { demoAiLimit } from "@/lib/demo-limits";
 import { getT } from "@/lib/i18n/server";
 import { getSecret, saveSettings, setSecrets, type AiProvider } from "@/lib/settings";
 import { whatsappConfig } from "@/lib/whatsapp";
@@ -73,7 +74,8 @@ export async function saveAiSettings(raw: z.infer<typeof aiSchema>): Promise<Res
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
   const { keys, ...ai } = parsed.data;
   const changingKeys = Object.values(keys).some((k) => k !== undefined);
-  if (changingKeys && DEMO_MODE) return { ok: false, message: t("common.demoDisabled") };
+  // In the public demo every visitor must try the same assistant, so nothing here can change
+  if (DEMO_MODE) return { ok: false, message: t("demo.aiLocked") };
   await saveSettings("ai", ai);
   if (changingKeys) await setSecrets({ anthropicKey: keys.claude, openaiKey: keys.openai, geminiKey: keys.gemini });
   revalidatePath("/dashboard", "layout");
@@ -85,6 +87,8 @@ export async function testAi(provider: AiProvider, model: string): Promise<Resul
   const { t } = await getT();
   const key = await getSecret(providerKey[provider]);
   if (!key) return { ok: false, message: t("settings.ai.needKey") };
+  const limited = await demoAiLimit();
+  if (limited) return { ok: false, message: limited };
   const started = Date.now();
   try {
     const r = await providers[provider].run({

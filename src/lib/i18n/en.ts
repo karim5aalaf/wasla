@@ -18,6 +18,10 @@ export const en = {
   "common.signOut": "Sign out",
   "common.somethingWrong": "Something went wrong.",
   "common.demoDisabled": "This is disabled in the public demo.",
+  "demo.limitVisitor": "You have reached the demo limit of {n} messages per hour. Please try again a little later.",
+  "demo.limitDay": "The public demo has reached its message limit for today. Please try again tomorrow, or run Wasla yourself from GitHub.",
+  "demo.aiLocked": "The assistant settings are read-only in the public demo, so every visitor tries the same assistant.",
+  "demo.noUpload": "Photo upload is turned off in the public demo. Paste a photo link instead.",
   "time.justNow": "just now",
 
   /* ---------- navigation ---------- */
