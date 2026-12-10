@@ -2,6 +2,8 @@
 
 Wasla answers a store's customers on WhatsApp in Arabic and English. It recommends products from the real catalog, sends product photos, takes complete orders, and hands tricky chats to the team. Store owners run everything from a web dashboard: live inbox, orders, products, store policies and settings.
 
+**▶ Live demo: [wasla-wheat.vercel.app](https://wasla-wheat.vercel.app)**: click *Open the live demo*, sign in with the pre-filled demo login, then chat with the assistant in **Try the assistant** (Arabic or English, text or voice). The demo store resets every night.
+
 ![Overview dashboard](docs/screenshots/overview.png)
 
 ## What it does
