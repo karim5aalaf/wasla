@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), "data", "uploads");
+// The folder is only known at runtime: tell the bundler not to trace (copy) the whole project for it.
+export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "data", "uploads");
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 export const MAX_UPLOAD = 5 * 1024 * 1024;
 
@@ -31,7 +32,7 @@ export async function saveAudio(bytes: Buffer, mimeType: string): Promise<string
   if (bytes.length > MAX_AUDIO) throw new UploadError("Voice note is too large.");
   await mkdir(UPLOAD_DIR, { recursive: true });
   const name = `${randomUUID()}.${ext}`;
-  await writeFile(path.join(UPLOAD_DIR, name), bytes);
+  await writeFile(path.join(/* turbopackIgnore: true */ UPLOAD_DIR, name), bytes);
   return `/uploads/${name}`;
 }
 
@@ -50,6 +51,6 @@ export async function saveImage(file: File): Promise<string> {
     throw new UploadError("upload.invalid");
   await mkdir(UPLOAD_DIR, { recursive: true });
   const name = `${randomUUID()}.${ext}`;
-  await writeFile(path.join(UPLOAD_DIR, name), bytes);
+  await writeFile(path.join(/* turbopackIgnore: true */ UPLOAD_DIR, name), bytes);
   return `/uploads/${name}`;
 }

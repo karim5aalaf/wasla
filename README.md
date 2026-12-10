@@ -84,7 +84,7 @@ flowchart LR
 | WhatsApp | Meta WhatsApp Cloud API (official) |
 | Auth | Email + password (bcrypt), signed HTTP-only session cookie (JWT), owner/agent roles |
 | Languages | Own lightweight i18n: English and Arabic dictionaries (checked to have the same keys), right-to-left layout with logical CSS, system notes stored as keys so each reader sees their own language |
-| Tests | Vitest (44 tests): store logic and search, AI tools, the full assistant loop with a scripted fake model, the order-claim guard, backup-model switching, rate-limit handling, voice-note transcription, basket reminders, translations, webhook parsing and signatures, CSV import |
+| Tests | Vitest (48 tests): store logic and search, AI tools, the full assistant loop with a scripted fake model, the order-claim guard, backup-model switching, rate-limit handling, voice-note transcription, basket reminders, translations, webhook parsing and signatures, CSV import and export safety, the sign-in limit |
 
 ## Getting started
 
@@ -99,7 +99,7 @@ npm run setup               # creates the database and the demo store
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in with **demo@wasla.app / demo1234** (or the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set in `.env`).
+Open http://localhost:3000 and sign in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` from your `.env` (**owner@example.com / change-me-please** if you kept the example values; **demo@wasla.app / demo1234** if you left them empty). A second, staff account is included too: **nour@wasla.app / support1234** (agent role), so you can see what a team member who isn't the owner can and can't do.
 
 The demo store is **WEARSO**: 41 clothing, watch and accessory products with photos, store policies, and 30 days of example conversations and orders.
 
@@ -141,7 +141,7 @@ Any Node.js host works (Railway, Render, Fly.io, a VPS). Vercel works with a Tur
 
 Uploaded product photos are saved in `data/uploads`; on hosts without a persistent disk, use photo URLs instead.
 
-**Public demo mode:** set `DEMO_MODE=true` to show the demo login on the sign-in page and make API keys, WhatsApp settings and team accounts read-only for visitors.
+**Public demo mode:** set `DEMO_MODE=true` (before `npm run setup`, so the owner account is the demo login) to show the demo login on the sign-in page and make API keys, WhatsApp settings and team accounts read-only for visitors. Many visitors can share the demo login at once.
 
 ## Project structure
 
@@ -186,7 +186,10 @@ tests/                      Vitest tests
 
 - WhatsApp webhooks are rejected unless the HMAC signature matches the app secret.
 - API keys and WhatsApp tokens are encrypted at rest; the dashboard only ever shows the last 4 characters.
-- Passwords are hashed with bcrypt; login is rate-limited; sessions are HTTP-only cookies checked against the database on every request.
+- Passwords are hashed with bcrypt; after 10 wrong passwords in 10 minutes sign-in pauses; sessions are HTTP-only cookies checked against the database on every request.
+- Only the owner can change settings, API keys and team accounts; staff (agent) accounts see them read-only, and the server refuses their changes too.
+- Customers' voice notes are private: only a signed-in team member can play them. Product photos stay public so WhatsApp can load them.
+- The orders CSV export neutralises text that a spreadsheet would run as a formula (customer names and addresses come from customers).
 - All dashboard actions check the session on the server, and every form input is validated with Zod.
 - The assistant's tools can only read and change the current customer's own orders.
 

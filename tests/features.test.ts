@@ -197,3 +197,29 @@ describe("translations", () => {
     expect(formatTime(at, "en", "bad zone")).toMatch(/\d\d:\d\d/); // falls back instead of crashing
   });
 });
+
+describe("orders export", () => {
+  it("stops customer-written text from running as a spreadsheet formula", async () => {
+    const { csvSafe } = await import("@/lib/format");
+    expect(csvSafe('=HYPERLINK("http://x","click")')).toBe(`'=HYPERLINK("http://x","click")`);
+    expect(csvSafe("+20 street")).toBe("'+20 street");
+    expect(csvSafe("-1")).toBe("'-1");
+    expect(csvSafe("@SUM(A1)")).toBe("'@SUM(A1)");
+    expect(csvSafe("مريم فوزي")).toBe("مريم فوزي");
+    expect(csvSafe("12 Tahrir St.")).toBe("12 Tahrir St.");
+    expect(csvSafe(null)).toBe("");
+  });
+});
+
+describe("sign-in limit", () => {
+  it("blocks after 10 wrong tries, but successful sign-ins never count", async () => {
+    const { underLimit, record } = await import("@/lib/rate-limit");
+    const key = `login:test-${Date.now()}`;
+    for (let i = 0; i < 50; i++) expect(underLimit(key, 10, 600_000)).toBe(true); // checking alone counts nothing
+    for (let i = 0; i < 9; i++) record(key);
+    expect(underLimit(key, 10, 600_000)).toBe(true);
+    record(key);
+    expect(underLimit(key, 10, 600_000)).toBe(false);
+    expect(underLimit(`${key}-other`, 10, 600_000)).toBe(true);
+  });
+});

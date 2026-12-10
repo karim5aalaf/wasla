@@ -26,3 +26,9 @@ export function isArabic(text: string): boolean {
 export function truncate(text: string, n: number): string {
   return text.length > n ? `${text.slice(0, n - 1)}…` : text;
 }
+
+/** Customers write their own names and addresses: stop spreadsheet apps from running them as formulas. */
+export function csvSafe(text: string | null | undefined): string {
+  if (!text) return "";
+  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+}

@@ -4,6 +4,7 @@ import Papa from "papaparse";
 import { db, schema } from "@/db";
 import { orderStatuses } from "@/db/schema";
 import { apiUser } from "@/lib/auth";
+import { csvSafe } from "@/lib/format";
 
 export async function GET(req: NextRequest) {
   const user = await apiUser();
@@ -24,17 +25,17 @@ export async function GET(req: NextRequest) {
       order: o.number,
       date: o.createdAt.toISOString(),
       status: o.status,
-      customer: o.customerName,
+      customer: csvSafe(o.customerName),
       phone: `+${o.phone}`,
-      city: o.city,
-      address: o.address,
-      items: (byOrder.get(o.id) ?? []).map((i) => `${i.quantity}x ${i.name}${i.size ? ` (${i.size})` : ""}`).join("; "),
+      city: csvSafe(o.city),
+      address: csvSafe(o.address),
+      items: csvSafe((byOrder.get(o.id) ?? []).map((i) => `${i.quantity}x ${i.name}${i.size ? ` (${i.size})` : ""}`).join("; ")),
       subtotal: o.subtotal,
       delivery: o.shippingFee,
       total: o.total,
       currency: o.currency,
       payment: o.paymentMethod,
-      notes: o.notes ?? "",
+      notes: csvSafe(o.notes),
       source: o.source,
     })),
   );

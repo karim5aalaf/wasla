@@ -37,13 +37,15 @@ async function main() {
   }
 
   /* ---- Team ---- */
-  const ownerEmail = process.env.ADMIN_EMAIL || process.env.DEMO_EMAIL || "demo@wasla.app";
-  const ownerPassword = process.env.ADMIN_PASSWORD || process.env.DEMO_PASSWORD || "demo1234";
+  // A public demo signs in with the login shown on the sign-in page, so it must be the owner account.
+  const demo = process.env.DEMO_MODE === "true";
+  const ownerEmail = (demo ? process.env.DEMO_EMAIL : process.env.ADMIN_EMAIL || process.env.DEMO_EMAIL) || "demo@wasla.app";
+  const ownerPassword = (demo ? process.env.DEMO_PASSWORD : process.env.ADMIN_PASSWORD || process.env.DEMO_PASSWORD) || "demo1234";
   await db.insert(s.users).values([
     { name: "Mariam Fawzy", email: ownerEmail.toLowerCase(), passwordHash: await bcrypt.hash(ownerPassword, 12), role: "owner" },
     { name: "Nour (Support)", email: "nour@wasla.app", passwordHash: await bcrypt.hash("support1234", 12), role: "agent" },
   ]);
-  console.log(`• Owner login: ${ownerEmail} / ${ownerPassword === "demo1234" ? "demo1234" : "(your ADMIN_PASSWORD)"}`);
+  console.log(`• Owner login: ${ownerEmail} / ${demo || ownerPassword === "demo1234" ? ownerPassword : "(your ADMIN_PASSWORD)"}`);
 
   /* ---- Settings ---- */
   await db.insert(s.settings).values([

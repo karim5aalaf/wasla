@@ -28,7 +28,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
   const audio = type.startsWith("audio/");
   if (audio && !(await getUser())) return new Response("Not found", { status: 404 });
   try {
-    const data = await readFile(path.join(UPLOAD_DIR, file));
+    const data = await readFile(path.join(/* turbopackIgnore: true */ UPLOAD_DIR, file));
     return new Response(new Uint8Array(data), {
       headers: {
         "Content-Type": type,
